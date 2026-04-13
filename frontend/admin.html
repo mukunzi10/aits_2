@@ -1,0 +1,930 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AITS Admin Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --green-deep: #0A2E1A;
+  --green-mid:  #1B5E35;
+  --green-lite: #2D8653;
+  --gold:       #C9A84C;
+  --sand:       #F7F3EE;
+  --white:      #FFFFFF;
+  --text:       #1A1A1A;
+  --text-soft:  #767676;
+  --border:     #E0D8CE;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: 'DM Sans', sans-serif;
+  background: var(--sand);
+  color: var(--text);
+  min-height: 100vh;
+}
+
+.container {
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 20px;
+}
+
+/* Header */
+.header {
+  background: var(--green-deep);
+  color: white;
+  padding: 20px 30px;
+  border-radius: 12px;
+  margin-bottom: 30px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.header h1 {
+  font-family: 'Playfair Display', serif;
+  font-size: 28px;
+}
+
+.header-right {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.user-info {
+  text-align: right;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.logout-btn {
+  background: rgba(255,255,255,0.2);
+  border: 1px solid rgba(255,255,255,0.3);
+  color: white;
+  padding: 8px 16px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 13px;
+  transition: background 0.2s;
+}
+
+.logout-btn:hover {
+  background: rgba(255,255,255,0.3);
+}
+
+/* Navigation tabs */
+.tabs {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 30px;
+  border-bottom: 2px solid var(--border);
+}
+
+.tab {
+  padding: 12px 24px;
+  border: none;
+  background: none;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text-soft);
+  border-bottom: 3px solid transparent;
+  margin-bottom: -2px;
+  transition: all 0.2s;
+}
+
+.tab.active {
+  color: var(--green-deep);
+  border-bottom-color: var(--green-deep);
+}
+
+.tab:hover {
+  color: var(--green-mid);
+}
+
+/* Content sections */
+.content {
+  display: none;
+}
+
+.content.active {
+  display: block;
+}
+
+/* Cards */
+.card {
+  background: white;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 20px;
+  margin-bottom: 20px;
+}
+
+.card-title {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--green-deep);
+  margin-bottom: 16px;
+}
+
+/* Stats grid */
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 20px;
+  margin-bottom: 30px;
+}
+
+.stat {
+  background: white;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 20px;
+  text-align: center;
+}
+
+.stat-value {
+  font-size: 32px;
+  font-weight: 600;
+  color: var(--green-deep);
+  margin: 10px 0;
+}
+
+.stat-label {
+  font-size: 12px;
+  color: var(--text-soft);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+/* Forms */
+.form-group {
+  margin-bottom: 16px;
+}
+
+label {
+  display: block;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text);
+  margin-bottom: 6px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+input, textarea, select {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 13px;
+  outline: none;
+}
+
+input:focus, textarea:focus, select:focus {
+  border-color: var(--green-lite);
+  box-shadow: 0 0 0 3px rgba(45, 134, 83, 0.1);
+}
+
+/* Buttons */
+.btn {
+  padding: 10px 20px;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 500;
+  transition: all 0.2s;
+  font-family: 'DM Sans', sans-serif;
+}
+
+.btn-primary {
+  background: var(--green-deep);
+  color: white;
+}
+
+.btn-primary:hover {
+  background: var(--green-mid);
+}
+
+.btn-secondary {
+  background: var(--sand);
+  color: var(--text);
+  border: 1px solid var(--border);
+}
+
+.btn-secondary:hover {
+  background: var(--border);
+}
+
+.btn-danger {
+  background: #d64545;
+  color: white;
+}
+
+.btn-danger:hover {
+  background: #c23a3a;
+}
+
+.btn-small {
+  padding: 6px 12px;
+  font-size: 12px;
+}
+
+/* Table */
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 16px;
+}
+
+.table th {
+  background: var(--sand);
+  padding: 12px;
+  text-align: left;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text);
+  border-bottom: 2px solid var(--border);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.table td {
+  padding: 12px;
+  border-bottom: 1px solid var(--border);
+  font-size: 13px;
+}
+
+.table tr:hover {
+  background: rgba(45, 134, 83, 0.05);
+}
+
+/* Modal */
+.modal {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.5);
+  z-index: 1000;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.modal.open {
+  display: flex;
+}
+
+.modal-content {
+  background: white;
+  border-radius: 12px;
+  padding: 30px;
+  max-width: 600px;
+  width: 100%;
+  max-height: 80vh;
+  overflow-y: auto;
+}
+
+.modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.modal-title {
+  font-family: 'Playfair Display', serif;
+  font-size: 20px;
+  color: var(--green-deep);
+}
+
+.modal-close {
+  background: none;
+  border: none;
+  font-size: 24px;
+  cursor: pointer;
+  color: var(--text-soft);
+}
+
+/* Alert */
+.alert {
+  padding: 12px 16px;
+  border-radius: 6px;
+  margin-bottom: 16px;
+  font-size: 13px;
+  display: none;
+}
+
+.alert.show {
+  display: block;
+}
+
+.alert.success {
+  background: #d4edda;
+  color: #155724;
+}
+
+.alert.error {
+  background: #f8d7da;
+  color: #721c24;
+}
+
+/* Actions */
+.actions {
+  display: flex;
+  gap: 8px;
+}
+
+.action-btn {
+  padding: 4px 8px;
+  font-size: 11px;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  background: var(--sand);
+  color: var(--text);
+}
+
+.action-btn:hover {
+  background: var(--border);
+}
+
+.action-btn.delete {
+  background: #fee;
+  color: #d64545;
+}
+
+/* Loading */
+.loading {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  border: 2px solid var(--border);
+  border-top-color: var(--green-lite);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .stats-grid {
+    grid-template-columns: 1fr;
+  }
+  
+  .header {
+    flex-direction: column;
+    gap: 16px;
+  }
+  
+  .table {
+    font-size: 12px;
+  }
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+  <!-- Header -->
+  <div class="header">
+    <h1>🗺️ AITS Admin Dashboard</h1>
+    <div class="header-right">
+      <div class="user-info">
+        <div id="userName">Loading...</div>
+        <div style="font-size: 11px; color: rgba(255,255,255,0.7)">Administrator</div>
+      </div>
+      <button class="logout-btn" onclick="logout()">Logout</button>
+    </div>
+  </div>
+
+  <!-- Alerts -->
+  <div id="alertBox" class="alert"></div>
+
+  <!-- Tabs -->
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('analytics')">📊 Analytics</button>
+    <button class="tab" onclick="switchTab('attractions')">🏔️ Attractions</button>
+    <button class="tab" onclick="switchTab('model')">🤖 Model</button>
+    <button class="tab" onclick="switchTab('audit')">📋 Audit Log</button>
+  </div>
+
+  <!-- Analytics Tab -->
+  <div id="analytics" class="content active">
+    <div class="stats-grid" id="statsGrid">
+      <div class="stat">
+        <div class="stat-label">Total Sessions</div>
+        <div class="stat-value" id="totalSessions">-</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Total Feedback</div>
+        <div class="stat-value" id="totalFeedback">-</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Avg Rating</div>
+        <div class="stat-value" id="avgRating">-</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Attractions</div>
+        <div class="stat-value" id="totalAttractions">-</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">User Type Breakdown</div>
+      <table class="table" id="userBreakdownTable">
+        <thead>
+          <tr>
+            <th>User Type</th>
+            <th>Count</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Recent Feedback</div>
+      <table class="table" id="feedbackTable">
+        <thead>
+          <tr>
+            <th>Session</th>
+            <th>Rating</th>
+            <th>Comment</th>
+            <th>Submitted</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+
+    <button class="btn btn-primary" onclick="exportReport()">📥 Export Report (CSV)</button>
+  </div>
+
+  <!-- Attractions Tab -->
+  <div id="attractions" class="content">
+    <div class="card">
+      <button class="btn btn-primary" onclick="openAddAttractionModal()">+ Add Attraction</button>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Manage Attractions</div>
+      <table class="table" id="attractionsTable">
+        <thead>
+          <tr>
+            <th>Name</th>
+            <th>Category</th>
+            <th>Province</th>
+            <th>Cost Range</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Model Tab -->
+  <div id="model" class="content">
+    <div class="card">
+      <div class="card-title">Model Management</div>
+      <p style="margin-bottom: 16px; color: var(--text-soft); font-size: 13px;">
+        Current model is trained on accumulated feedback and tourism dataset. Retrain to improve accuracy.
+      </p>
+      <button class="btn btn-primary" onclick="retrainModel()" id="retrainBtn">🔄 Trigger Retraining</button>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Model Metadata</div>
+      <table class="table" id="metadataTable">
+        <thead><tr><th>Property</th><th>Value</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Dataset Versioning</div>
+      <div class="form-group">
+        <label>Dataset File (JSON)</label>
+        <input type="file" id="datasetFile" accept=".json" />
+        <button class="btn btn-secondary" onclick="uploadDataset()" style="margin-top: 10px;">Upload Dataset Version</button>
+      </div>
+      <table class="table" id="versionsTable" style="margin-top: 16px;">
+        <thead>
+          <tr>
+            <th>Version</th>
+            <th>Uploaded</th>
+            <th>Records</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Audit Tab -->
+  <div id="audit" class="content">
+    <div class="card">
+      <div class="card-title">Audit Trail</div>
+      <table class="table" id="auditTable">
+        <thead>
+          <tr>
+            <th>Action</th>
+            <th>Entity</th>
+            <th>Timestamp</th>
+            <th>Actor</th>
+            <th>IP Address</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Modal for adding/editing attraction -->
+<div id="attractionModal" class="modal" onclick="if(event.target===this) closeAttractionModal()">
+  <div class="modal-content">
+    <div class="modal-header">
+      <div class="modal-title" id="modalTitle">Add Attraction</div>
+      <button class="modal-close" onclick="closeAttractionModal()">×</button>
+    </div>
+    <form onsubmit="saveAttraction(event)">
+      <div class="form-group">
+        <label>Attraction Name</label>
+        <input type="text" id="attractionName" required />
+      </div>
+      <div class="form-group">
+        <label>Description</label>
+        <textarea id="attractionDesc" rows="4" required></textarea>
+      </div>
+      <div class="form-group">
+        <label>Category</label>
+        <select id="attractionCat" required>
+          <option value="">Select category</option>
+          <option value="Wildlife">Wildlife</option>
+          <option value="Cultural">Cultural</option>
+          <option value="Historical">Historical</option>
+          <option value="Relaxation">Relaxation</option>
+          <option value="Adventure">Adventure</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Province</label>
+        <input type="text" id="attractionProvince" required />
+      </div>
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+        <div class="form-group">
+          <label>Cost Low (USD)</label>
+          <input type="number" id="attractionCostLow" required />
+        </div>
+        <div class="form-group">
+          <label>Cost High (USD)</label>
+          <input type="number" id="attractionCostHigh" required />
+        </div>
+      </div>
+      <button type="submit" class="btn btn-primary" style="width: 100%;">Save Attraction</button>
+    </form>
+  </div>
+</div>
+
+<script>
+const API = 'http://localhost:5001';
+let token = localStorage.getItem('aits_token');
+let currentAttractionId = null;
+
+// Initialize
+document.addEventListener('DOMContentLoaded', () => {
+  if (!token) {
+    window.location.href = 'admin-login.html';
+    return;
+  }
+  
+  loadAnalytics();
+  loadAttractions();
+  loadMetadata();
+  loadVersions();
+  loadAudit();
+  loadUserInfo();
+});
+
+function loadUserInfo() {
+  const userInfo = JSON.parse(localStorage.getItem('aits_user') || '{}');
+  document.getElementById('userName').textContent = userInfo.full_name || 'Admin';
+}
+
+function switchTab(tab) {
+  document.querySelectorAll('.content').forEach(el => el.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(el => el.classList.remove('active'));
+  document.getElementById(tab).classList.add('active');
+  event.target.classList.add('active');
+}
+
+async function loadAnalytics() {
+  try {
+    const res = await fetch(`${API}/admin/analytics`, {
+      headers: { 'Authorization': `Bearer ${token}` }
+    });
+    if (!res.ok) throw new Error('Failed to load analytics');
+    
+    const data = await res.json();
+    document.getElementById('totalSessions').textContent = data.total_sessions;
+    document.getElementById('totalFeedback').textContent = data.total_feedback;
+    document.getElementById('avgRating').textContent = data.average_rating.toFixed(1);
+    document.getElementById('totalAttractions').textContent = data.total_attractions;
+    
+    // User breakdown
+    const tbody = document.querySelector('#userBreakdownTable tbody');
+    tbody.innerHTML = Object.entries(data.user_type_breakdown)
+      .map(([type, count]) => `<tr><td>${type}</td><td>${count}</td></tr>`)
+      .join('');
+    
+    // Recent feedback
+    const fbody = document.querySelector('#feedbackTable tbody');
+    fbody.innerHTML = data.recent_feedback
+      .map(f => `<tr>
+        <td>${f.session_id}</td>
+        <td>${'⭐'.repeat(f.rating)}</td>
+        <td>${f.comment || '-'}</td>
+        <td>${new Date(f.submitted).toLocaleDateString()}</td>
+      </tr>`)
+      .join('');
+  } catch (e) {
+    showAlert('Failed to load analytics: ' + e.message, 'error');
+  }
+}
+
+async function loadAttractions() {
+  try {
+    const res = await fetch(`${API}/attractions`);
+    const data = await res.json();
+    
+    const tbody = document.querySelector('#attractionsTable tbody');
+    tbody.innerHTML = data.attractions
+      .map(a => `<tr>
+        <td>${a.name}</td>
+        <td>${a.category}</td>
+        <td>${a.province}</td>
+        <td>$${a.cost_low_usd} - $${a.cost_high_usd}</td>
+        <td>
+          <div class="actions">
+            <button class="action-btn" onclick="editAttraction('${a.attraction_id}')">Edit</button>
+            <button class="action-btn delete" onclick="deleteAttraction('${a.attraction_id}')">Delete</button>
+          </div>
+        </td>
+      </tr>`)
+      .join('');
+  } catch (e) {
+    showAlert('Failed to load attractions: ' + e.message, 'error');
+  }
+}
+
+async function loadMetadata() {
+  try {
+    const res = await fetch(`${API}/metadata`);
+    const data = await res.json();
+    
+    const tbody = document.querySelector('#metadataTable tbody');
+    tbody.innerHTML = Object.entries(data)
+      .map(([k, v]) => `<tr><td>${k}</td><td>${typeof v === 'object' ? JSON.stringify(v) : v}</td></tr>`)
+      .join('');
+  } catch (e) {
+    console.error('Failed to load metadata:', e);
+  }
+}
+
+async function loadVersions() {
+  try {
+    const res = await fetch(`${API}/admin/dataset/versions`, {
+      headers: { 'Authorization': `Bearer ${token}` }
+    });
+    if (!res.ok) return;
+    
+    const data = await res.json();
+    const tbody = document.querySelector('#versionsTable tbody');
+    tbody.innerHTML = data.versions
+      .map(v => `<tr>
+        <td>${v.version_name}</td>
+        <td>${new Date(v.uploaded_at).toLocaleDateString()}</td>
+        <td>${v.record_count}</td>
+        <td>
+          <button class="action-btn" onclick="activateVersion('${v.version_id}')" ${v.is_active ? 'disabled' : ''}>
+            ${v.is_active ? 'Active' : 'Activate'}
+          </button>
+        </td>
+      </tr>`)
+      .join('');
+  } catch (e) {
+    console.log('Versions not ready yet');
+  }
+}
+
+async function loadAudit() {
+  try {
+    const res = await fetch(`${API}/admin/audit`, {
+      headers: { 'Authorization': `Bearer ${token}` }
+    });
+    const data = await res.json();
+    
+    const tbody = document.querySelector('#auditTable tbody');
+    tbody.innerHTML = data.audit_logs
+      .map(l => `<tr>
+        <td>${l.action}</td>
+        <td>${l.entity_type || '-'}</td>
+        <td>${new Date(l.timestamp).toLocaleString()}</td>
+        <td>${l.actor_id.substring(0, 8)}...</td>
+        <td>${l.ip_address || '-'}</td>
+      </tr>`)
+      .join('');
+  } catch (e) {
+    showAlert('Failed to load audit log: ' + e.message, 'error');
+  }
+}
+
+function openAddAttractionModal() {
+  currentAttractionId = null;
+  document.getElementById('modalTitle').textContent = 'Add Attraction';
+  document.getElementById('attractionName').value = '';
+  document.getElementById('attractionDesc').value = '';
+  document.getElementById('attractionCat').value = '';
+  document.getElementById('attractionProvince').value = '';
+  document.getElementById('attractionCostLow').value = '';
+  document.getElementById('attractionCostHigh').value = '';
+  document.getElementById('attractionModal').classList.add('open');
+}
+
+function closeAttractionModal() {
+  document.getElementById('attractionModal').classList.remove('open');
+}
+
+async function saveAttraction(e) {
+  e.preventDefault();
+  const data = {
+    name: document.getElementById('attractionName').value,
+    description: document.getElementById('attractionDesc').value,
+    category: document.getElementById('attractionCat').value,
+    province: document.getElementById('attractionProvince').value,
+    cost_low_usd: parseFloat(document.getElementById('attractionCostLow').value),
+    cost_high_usd: parseFloat(document.getElementById('attractionCostHigh').value),
+  };
+  
+  try {
+    const url = currentAttractionId 
+      ? `${API}/admin/attractions/${currentAttractionId}`
+      : `${API}/admin/attractions`;
+    
+    const res = await fetch(url, {
+      method: currentAttractionId ? 'PUT' : 'POST',
+      headers: {
+        'Authorization': `Bearer ${token}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify(data)
+    });
+    
+    if (!res.ok) throw new Error('Failed to save');
+    
+    showAlert('Attraction saved successfully!', 'success');
+    closeAttractionModal();
+    loadAttractions();
+  } catch (e) {
+    showAlert('Error: ' + e.message, 'error');
+  }
+}
+
+async function deleteAttraction(id) {
+  if (!confirm('Delete this attraction?')) return;
+  
+  try {
+    const res = await fetch(`${API}/admin/attractions/${id}`, {
+      method: 'DELETE',
+      headers: { 'Authorization': `Bearer ${token}` }
+    });
+    
+    if (!res.ok) throw new Error('Failed to delete');
+    
+    showAlert('Attraction deleted!', 'success');
+    loadAttractions();
+  } catch (e) {
+    showAlert('Error: ' + e.message, 'error');
+  }
+}
+
+async function retrainModel() {
+  if (!confirm('Start model retraining? This may take a few minutes.')) return;
+  
+  const btn = document.getElementById('retrainBtn');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="loading"></span> Retraining...';
+  
+  try {
+    const res = await fetch(`${API}/admin/model/retrain`, {
+      method: 'POST',
+      headers: { 'Authorization': `Bearer ${token}` }
+    });
+    
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Retraining failed');
+    
+    showAlert('Model retraining completed! R² = ' + data.result.r2_score, 'success');
+    loadMetadata();
+  } catch (e) {
+    showAlert('Error: ' + e.message, 'error');
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = '🔄 Trigger Retraining';
+  }
+}
+
+async function uploadDataset() {
+  const file = document.getElementById('datasetFile').files[0];
+  if (!file) {
+    showAlert('Please select a file', 'error');
+    return;
+  }
+  
+  const formData = new FormData();
+  formData.append('file', file);
+  
+  try {
+    const res = await fetch(`${API}/admin/dataset/upload`, {
+      method: 'POST',
+      headers: { 'Authorization': `Bearer ${token}` },
+      body: formData
+    });
+    
+    if (!res.ok) throw new Error('Upload failed');
+    
+    showAlert('Dataset version uploaded!', 'success');
+    document.getElementById('datasetFile').value = '';
+    loadVersions();
+  } catch (e) {
+    showAlert('Error: ' + e.message, 'error');
+  }
+}
+
+async function activateVersion(versionId) {
+  try {
+    const res = await fetch(`${API}/admin/dataset/activate/${versionId}`, {
+      method: 'POST',
+      headers: { 'Authorization': `Bearer ${token}` }
+    });
+    
+    if (!res.ok) throw new Error('Activation failed');
+    
+    showAlert('Version activated!', 'success');
+    loadVersions();
+  } catch (e) {
+    showAlert('Error: ' + e.message, 'error');
+  }
+}
+
+async function exportReport() {
+  try {
+    const res = await fetch(`${API}/admin/analytics/export`, {
+      headers: { 'Authorization': `Bearer ${token}` }
+    });
+    
+    if (!res.ok) throw new Error('Export failed');
+    
+    const blob = await res.blob();
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `aits-report-${new Date().toISOString().split('T')[0]}.csv`;
+    a.click();
+  } catch (e) {
+    showAlert('Error: ' + e.message, 'error');
+  }
+}
+
+function showAlert(msg, type) {
+  const box = document.getElementById('alertBox');
+  box.textContent = msg;
+  box.className = `alert show ${type}`;
+  setTimeout(() => box.classList.remove('show'), 5000);
+}
+
+function logout() {
+  localStorage.removeItem('aits_token');
+  localStorage.removeItem('aits_user');
+  window.location.href = 'admin-login.html';
+}
+</script>
+
+</body>
+</html>

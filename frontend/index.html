@@ -1,0 +1,982 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rwanda Travel AI — Discover Your Journey</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --green-deep: #0A2E1A;
+  --green-mid:  #1B5E35;
+  --green-lite: #2D8653;
+  --green-pale: #E8F5EC;
+  --gold:       #C9A84C;
+  --gold-pale:  #FDF6E3;
+  --sand:       #F7F3EE;
+  --white:      #FFFFFF;
+  --text:       #1A1A1A;
+  --text-mid:   #4A4A4A;
+  --text-soft:  #767676;
+  --border:     #E0D8CE;
+  --shadow:     0 2px 16px rgba(0,0,0,0.08);
+  --r:          12px;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: 'DM Sans', sans-serif;
+  background: var(--sand);
+  color: var(--text);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ── Header ─────────────────────────────────────────────────────────────── */
+.header {
+  background: var(--green-deep);
+  padding: 14px 28px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+.header-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.header-logo {
+  width: 36px;
+  height: 36px;
+  background: var(--gold);
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+}
+.header-title {
+  font-family: 'Playfair Display', serif;
+  font-size: 18px;
+  color: var(--white);
+  letter-spacing: 0.01em;
+}
+.header-sub {
+  font-size: 11px;
+  color: rgba(255,255,255,0.55);
+  margin-top: 1px;
+}
+.header-badge {
+  font-size: 11px;
+  background: rgba(201,168,76,0.2);
+  color: var(--gold);
+  border: 1px solid rgba(201,168,76,0.35);
+  padding: 4px 10px;
+  border-radius: 99px;
+}
+
+/* ── Layout ─────────────────────────────────────────────────────────────── */
+.layout {
+  display: grid;
+  grid-template-columns: 380px 1fr;
+  flex: 1;
+  min-height: 0;
+  height: calc(100vh - 64px);
+}
+
+/* ── Left: Chat panel ───────────────────────────────────────────────────── */
+.chat-panel {
+  background: var(--white);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.chat-header {
+  padding: 18px 20px 14px;
+  border-bottom: 1px solid var(--border);
+}
+.chat-header-title {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text);
+  margin-bottom: 2px;
+}
+.chat-header-sub {
+  font-size: 12px;
+  color: var(--text-soft);
+}
+
+.chat-messages {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  scroll-behavior: smooth;
+}
+
+.msg {
+  display: flex;
+  gap: 8px;
+  animation: fadeUp 0.25s ease;
+}
+@keyframes fadeUp {
+  from { opacity:0; transform:translateY(6px); }
+  to   { opacity:1; transform:translateY(0); }
+}
+
+.msg-avatar {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  font-weight: 500;
+  margin-top: 2px;
+}
+.msg-avatar.bot { background: var(--green-pale); color: var(--green-mid); }
+.msg-avatar.user { background: var(--gold-pale); color: var(--gold); }
+
+.msg-bubble {
+  max-width: calc(100% - 40px);
+  padding: 10px 13px;
+  border-radius: var(--r);
+  font-size: 13.5px;
+  line-height: 1.55;
+}
+.msg.bot  .msg-bubble { background: var(--sand); color: var(--text); border-bottom-left-radius: 4px; }
+.msg.user .msg-bubble { background: var(--green-deep); color: var(--white); border-bottom-right-radius: 4px; margin-left: auto; }
+.msg.user { flex-direction: row-reverse; }
+
+.chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+.chip {
+  font-size: 12px;
+  padding: 5px 11px;
+  border-radius: 99px;
+  border: 1px solid var(--border);
+  background: var(--white);
+  color: var(--text-mid);
+  cursor: pointer;
+  transition: all .15s;
+}
+.chip:hover { border-color: var(--green-lite); color: var(--green-deep); background: var(--green-pale); }
+
+.typing-dot {
+  display: flex;
+  gap: 4px;
+  padding: 12px 14px;
+  background: var(--sand);
+  border-radius: var(--r);
+  border-bottom-left-radius: 4px;
+  width: fit-content;
+}
+.typing-dot span {
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: var(--text-soft);
+  animation: blink 1.2s infinite;
+}
+.typing-dot span:nth-child(2) { animation-delay:.2s; }
+.typing-dot span:nth-child(3) { animation-delay:.4s; }
+@keyframes blink { 0%,80%,100%{opacity:.2} 40%{opacity:1} }
+
+.chat-input-row {
+  padding: 14px 16px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  gap: 8px;
+  align-items: flex-end;
+}
+.chat-input {
+  flex: 1;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 9px 16px;
+  font-size: 13.5px;
+  font-family: 'DM Sans', sans-serif;
+  resize: none;
+  outline: none;
+  max-height: 100px;
+  overflow-y: auto;
+  line-height: 1.4;
+  transition: border-color .15s;
+}
+.chat-input:focus { border-color: var(--green-lite); }
+.send-btn {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: var(--green-deep);
+  border: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: background .15s;
+}
+.send-btn:hover { background: var(--green-lite); }
+.send-btn svg { width:16px; height:16px; fill:none; stroke:#fff; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+
+/* ── Right: Results panel ───────────────────────────────────────────────── */
+.results-panel {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.results-header {
+  padding: 20px 28px 16px;
+  border-bottom: 1px solid var(--border);
+  background: var(--white);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.results-title {
+  font-family: 'Playfair Display', serif;
+  font-size: 20px;
+  color: var(--green-deep);
+}
+.results-meta {
+  font-size: 12px;
+  color: var(--text-soft);
+  margin-top: 2px;
+}
+.results-count {
+  font-size: 12px;
+  background: var(--green-pale);
+  color: var(--green-mid);
+  padding: 4px 12px;
+  border-radius: 99px;
+  font-weight: 500;
+}
+
+.results-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 20px 28px;
+}
+
+/* Welcome state */
+.welcome {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  text-align: center;
+  gap: 12px;
+  color: var(--text-soft);
+}
+.welcome-icon {
+  width: 72px;
+  height: 72px;
+  background: var(--green-pale);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 32px;
+  margin-bottom: 4px;
+}
+.welcome h2 {
+  font-family: 'Playfair Display', serif;
+  font-size: 22px;
+  color: var(--green-deep);
+  font-weight: 400;
+}
+.welcome p {
+  font-size: 14px;
+  max-width: 360px;
+  line-height: 1.6;
+}
+
+/* Cards grid */
+.cards-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+.card {
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  overflow: hidden;
+  transition: box-shadow .2s, transform .2s;
+  cursor: pointer;
+  animation: fadeUp .3s ease backwards;
+}
+.card:hover {
+  box-shadow: 0 8px 32px rgba(0,0,0,0.12);
+  transform: translateY(-2px);
+}
+
+.card-rank-bar {
+  height: 4px;
+  background: var(--green-lite);
+}
+.card-rank-bar.rank-1 { background: var(--gold); }
+.card-rank-bar.rank-2 { background: var(--green-mid); }
+
+.card-body {
+  padding: 16px;
+}
+
+.card-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.card-name {
+  font-family: 'Playfair Display', serif;
+  font-size: 15px;
+  color: var(--green-deep);
+  line-height: 1.3;
+  font-weight: 600;
+}
+.card-province {
+  font-size: 11px;
+  color: var(--text-soft);
+  margin-top: 2px;
+}
+
+.score-circle {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  border: 2.5px solid var(--green-lite);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.score-circle.rank-1 { border-color: var(--gold); }
+.score-num {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--green-deep);
+  line-height: 1;
+}
+.score-pct {
+  font-size: 9px;
+  color: var(--text-soft);
+}
+
+.card-category {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  font-weight: 500;
+  padding: 3px 9px;
+  border-radius: 99px;
+  margin-bottom: 8px;
+}
+
+.card-desc {
+  font-size: 12.5px;
+  color: var(--text-mid);
+  line-height: 1.5;
+  margin-bottom: 10px;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.card-activities {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 10px;
+}
+.activity-tag {
+  font-size: 10.5px;
+  background: var(--sand);
+  color: var(--text-mid);
+  padding: 2px 7px;
+  border-radius: 4px;
+}
+
+.card-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+.card-cost {
+  font-size: 12px;
+  color: var(--text-mid);
+}
+.card-cost strong {
+  font-size: 14px;
+  color: var(--green-deep);
+  font-weight: 500;
+}
+.card-duration {
+  font-size: 11px;
+  color: var(--text-soft);
+}
+
+.reasons {
+  margin-top: 10px;
+}
+.reason {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  font-size: 11.5px;
+  color: var(--green-mid);
+  margin-bottom: 3px;
+}
+.reason::before {
+  content: '';
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--green-lite);
+  margin-top: 5px;
+  flex-shrink: 0;
+}
+
+/* Score breakdown */
+.score-breakdown {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+.score-bar-item {
+  flex: 1;
+}
+.score-bar-label {
+  font-size: 10px;
+  color: var(--text-soft);
+  margin-bottom: 3px;
+  display: flex;
+  justify-content: space-between;
+}
+.score-bar-track {
+  height: 4px;
+  background: var(--border);
+  border-radius: 2px;
+  overflow: hidden;
+}
+.score-bar-fill {
+  height: 100%;
+  border-radius: 2px;
+  background: var(--green-lite);
+  transition: width 0.6s ease;
+}
+.score-bar-fill.cbf  { background: #1B5E35; }
+.score-bar-fill.rf   { background: #C9A84C; }
+.score-bar-fill.knn  { background: #6B8E6B; }
+
+/* Feedback */
+.feedback-bar {
+  padding: 14px 28px;
+  border-top: 1px solid var(--border);
+  background: var(--white);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 13px;
+  color: var(--text-soft);
+}
+.star-row {
+  display: flex;
+  gap: 4px;
+}
+.star {
+  font-size: 20px;
+  cursor: pointer;
+  color: var(--border);
+  transition: color .15s;
+}
+.star.lit { color: var(--gold); }
+.feedback-send {
+  margin-left: auto;
+  background: var(--green-deep);
+  color: var(--white);
+  border: none;
+  padding: 7px 18px;
+  border-radius: 99px;
+  font-size: 12px;
+  font-family: 'DM Sans', sans-serif;
+  cursor: pointer;
+  transition: background .15s;
+}
+.feedback-send:hover { background: var(--green-mid); }
+
+/* Category colors */
+.cat-Wildlife    { background:#E8F5EC; color:#1B5E35; }
+.cat-Nature      { background:#E8F5EC; color:#1B5E35; }
+.cat-Historical  { background:#F5EEE8; color:#7B4F2E; }
+.cat-Cultural    { background:#EEE8F5; color:#4F2E7B; }
+.cat-Relaxation  { background:#E8EEF5; color:#2E4F7B; }
+
+/* Modal */
+.modal-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.5);
+  z-index: 200;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+.modal-overlay.open { display: flex; }
+.modal {
+  background: var(--white);
+  border-radius: 16px;
+  max-width: 560px;
+  width: 100%;
+  max-height: 80vh;
+  overflow-y: auto;
+  animation: fadeUp .25s ease;
+}
+.modal-header {
+  padding: 20px 22px 16px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+}
+.modal-title {
+  font-family: 'Playfair Display', serif;
+  font-size: 19px;
+  color: var(--green-deep);
+  line-height: 1.3;
+}
+.modal-close {
+  width: 28px; height: 28px;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  color: var(--text-soft);
+  flex-shrink: 0;
+}
+.modal-body { padding: 18px 22px 22px; }
+.modal-section { margin-bottom: 16px; }
+.modal-section-label {
+  font-size: 11px;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  color: var(--text-soft);
+  margin-bottom: 6px;
+}
+.modal-desc { font-size: 13.5px; color: var(--text-mid); line-height: 1.6; }
+.modal-activities {
+  display: flex; flex-wrap: wrap; gap: 6px;
+}
+.modal-act {
+  font-size: 12px;
+  background: var(--green-pale);
+  color: var(--green-mid);
+  padding: 4px 10px;
+  border-radius: 6px;
+}
+.modal-stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.modal-stat {
+  background: var(--sand);
+  border-radius: 8px;
+  padding: 10px 12px;
+}
+.modal-stat-val {
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--green-deep);
+}
+.modal-stat-lbl {
+  font-size: 11px;
+  color: var(--text-soft);
+  margin-top: 2px;
+}
+
+/* Loading spinner */
+.spinner {
+  width: 32px; height: 32px;
+  border: 3px solid var(--green-pale);
+  border-top-color: var(--green-mid);
+  border-radius: 50%;
+  animation: spin .7s linear infinite;
+  margin: 40px auto;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* Responsive */
+@media (max-width: 900px) {
+  .layout { grid-template-columns: 1fr; height: auto; }
+  .chat-panel { height: 50vh; }
+  .results-panel { height: 50vh; }
+  .cards-grid { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+
+<!-- Header -->
+<header class="header">
+  <div class="header-brand">
+    <div class="header-logo">🦍</div>
+    <div>
+      <div class="header-title">Rwanda Travel AI</div>
+      <div class="header-sub">AI-Powered Personalized Recommendations</div>
+    </div>
+  </div>
+  <div class="header-badge">AITS v1.0</div>
+</header>
+
+<!-- Main layout -->
+<div class="layout">
+
+  <!-- Chat panel -->
+  <div class="chat-panel">
+    <div class="chat-header">
+      <div class="chat-header-title">Travel Assistant</div>
+      <div class="chat-header-sub">Tell me what kind of trip you're planning</div>
+    </div>
+
+    <div class="chat-messages" id="chatMessages">
+      <div class="msg bot">
+        <div class="msg-avatar bot">AI</div>
+        <div>
+          <div class="msg-bubble">
+            Muraho! Welcome to Rwanda Travel AI. I'll help you discover the perfect destinations based on your preferences.
+            <br><br>Tell me about your dream trip — your budget, interests, how long you're staying, or anything else!
+          </div>
+          <div class="chip-row">
+            <div class="chip" onclick="sendChip('I want to see gorillas in Volcanoes National Park, budget $100-200, 2 days')">🦍 Gorilla trekking</div>
+            <div class="chip" onclick="sendChip('I love history and memorials, low budget, 1 day')">🏛️ Historical sites</div>
+            <div class="chip" onclick="sendChip('Lake relaxation and water sports, $50-100, dry season')">🌊 Lake getaway</div>
+            <div class="chip" onclick="sendChip('Wildlife safari and nature, budget $80-150, 2 days, accommodation needed')">🐘 Wildlife safari</div>
+            <div class="chip" onclick="sendChip('Cultural art and local experiences, small budget, 1 day')">🎨 Arts & culture</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="chat-input-row">
+      <textarea class="chat-input" id="chatInput" placeholder="Describe your ideal Rwanda experience..." rows="1"
+        onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendMessage()}"
+        oninput="autoResize(this)"></textarea>
+      <button class="send-btn" onclick="sendMessage()">
+        <svg viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- Results panel -->
+  <div class="results-panel">
+    <div class="results-header">
+      <div>
+        <div class="results-title">Recommendations</div>
+        <div class="results-meta" id="resultsMeta">Share your preferences to get personalised suggestions</div>
+      </div>
+      <div class="results-count" id="resultsCount" style="display:none"></div>
+    </div>
+
+    <div class="results-body" id="resultsBody">
+      <div class="welcome">
+        <div class="welcome-icon">🗺️</div>
+        <h2>Discover Rwanda</h2>
+        <p>Use the chat on the left to describe what you're looking for — wildlife, history, lakes, culture — and our AI will find your perfect match.</p>
+      </div>
+    </div>
+
+    <div class="feedback-bar" id="feedbackBar" style="display:none">
+      <span>How useful were these recommendations?</span>
+      <div class="star-row" id="starRow">
+        <div class="star" onclick="rateStar(1)">★</div>
+        <div class="star" onclick="rateStar(2)">★</div>
+        <div class="star" onclick="rateStar(3)">★</div>
+        <div class="star" onclick="rateStar(4)">★</div>
+        <div class="star" onclick="rateStar(5)">★</div>
+      </div>
+      <button class="feedback-send" onclick="sendFeedback()">Submit</button>
+    </div>
+  </div>
+</div>
+
+<!-- Detail modal -->
+<div class="modal-overlay" id="modal" onclick="if(event.target===this)closeModal()">
+  <div class="modal" id="modalContent"></div>
+</div>
+
+<script>
+const API = 'http://localhost:5001';
+let currentSession = null;
+let currentRating  = 0;
+let currentResults = [];
+
+// ── Chat logic ────────────────────────────────────────────────────────────
+function autoResize(el) {
+  el.style.height = 'auto';
+  el.style.height = Math.min(el.scrollHeight, 100) + 'px';
+}
+
+function sendChip(text) {
+  document.getElementById('chatInput').value = text;
+  sendMessage();
+}
+
+function addMsg(role, html, chips = []) {
+  const msgs = document.getElementById('chatMessages');
+  const div  = document.createElement('div');
+  div.className = `msg ${role}`;
+  const avatar = role === 'bot' ? 'AI' : 'You';
+  div.innerHTML = `
+    <div class="msg-avatar ${role}">${avatar}</div>
+    <div>
+      <div class="msg-bubble">${html}</div>
+      ${chips.length ? `<div class="chip-row">${chips.map(c=>`<div class="chip" onclick="sendChip('${c.text}')">${c.label}</div>`).join('')}</div>` : ''}
+    </div>`;
+  if (role === 'user') div.innerHTML = `<div class="msg-avatar user">You</div><div><div class="msg-bubble">${html}</div></div>`;
+  msgs.appendChild(div);
+  msgs.scrollTop = msgs.scrollHeight;
+}
+
+function showTyping() {
+  const msgs = document.getElementById('chatMessages');
+  const el   = document.createElement('div');
+  el.className = 'msg bot';
+  el.id = 'typing';
+  el.innerHTML = `<div class="msg-avatar bot">AI</div><div class="typing-dot"><span></span><span></span><span></span></div>`;
+  msgs.appendChild(el);
+  msgs.scrollTop = msgs.scrollHeight;
+}
+
+function hideTyping() {
+  const el = document.getElementById('typing');
+  if (el) el.remove();
+}
+
+async function sendMessage() {
+  const input = document.getElementById('chatInput');
+  const text  = input.value.trim();
+  if (!text) return;
+
+  input.value = '';
+  input.style.height = 'auto';
+  addMsg('user', text);
+  showTyping();
+
+  try {
+    const res  = await fetch(`${API}/recommend`, {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({text, top_n: 6}),
+    });
+    const data = await res.json();
+    hideTyping();
+    currentSession = data.session_id;
+    currentResults = data.recommendations || [];
+    showResults(data);
+    addBotReply(data);
+  } catch (e) {
+    hideTyping();
+    addMsg('bot', `Sorry, I couldn't connect to the recommendation engine. Please make sure the API is running on port 5000.<br><br><small style="color:#888">Error: ${e.message}</small>`);
+  }
+}
+
+function addBotReply(data) {
+  const results = data.recommendations || [];
+  if (!results.length) {
+    addMsg('bot', "I couldn't find matching attractions. Could you share more details about your interests or budget?");
+    return;
+  }
+  const top = results[0];
+  addMsg('bot',
+    `I found <strong>${results.length} great destinations</strong> for you! My top pick is <strong>${top.name}</strong> in ${top.province} — a ${top.category.toLowerCase()} attraction with a ${top.suitability_score}% suitability score.<br><br>Click any card on the right to explore details.`,
+    [{label:"Refine search", text:"I prefer something with a smaller budget"},{label:"More wildlife", text:"Show me more wildlife and nature options"},{label:"Budget options", text:"Show me free or low-cost attractions under $30"}]
+  );
+}
+
+// ── Results rendering ─────────────────────────────────────────────────────
+function catColor(cat) {
+  const map = {Wildlife:'#1B5E35',Nature:'#1B5E35',Historical:'#7B4F2E',Cultural:'#4F2E7B',Relaxation:'#2E4F7B'};
+  return map[cat] || '#555';
+}
+
+function showResults(data) {
+  const body  = document.getElementById('resultsBody');
+  const count = document.getElementById('resultsCount');
+  const meta  = document.getElementById('resultsMeta');
+  const fb    = document.getElementById('feedbackBar');
+
+  const results = data.recommendations || [];
+  count.textContent = `${results.length} matches`;
+  count.style.display = 'block';
+  meta.textContent = `Based on your preferences · Hybrid AI model`;
+  fb.style.display = 'flex';
+
+  body.innerHTML = `<div class="cards-grid"></div>`;
+  const grid = body.querySelector('.cards-grid');
+
+  results.forEach((r, i) => {
+    const card = document.createElement('div');
+    card.className = 'card';
+    card.style.animationDelay = (i * 0.07) + 's';
+    card.onclick = () => openModal(r);
+
+    const acts = r.activities.slice(0, 3).map(a => `<span class="activity-tag">${a}</span>`).join('');
+    const reasons = r.matched_reasons.slice(0,2).map(reason => `<div class="reason">${reason}</div>`).join('');
+
+    card.innerHTML = `
+      <div class="card-rank-bar rank-${r.rank}"></div>
+      <div class="card-body">
+        <div class="card-top">
+          <div>
+            <div class="card-name">${r.name}</div>
+            <div class="card-province">${r.province} · ${r.district}</div>
+          </div>
+          <div class="score-circle ${r.rank===1?'rank-1':''}">
+            <div class="score-num">${r.suitability_score}</div>
+            <div class="score-pct">%</div>
+          </div>
+        </div>
+        <span class="card-category cat-${r.category}">${r.category}</span>
+        <div class="card-desc">${r.description}</div>
+        <div class="card-activities">${acts}</div>
+        <div class="reasons">${reasons}</div>
+        <div class="score-breakdown">
+          <div class="score-bar-item">
+            <div class="score-bar-label"><span>Content</span><span>${r.cbf_score}%</span></div>
+            <div class="score-bar-track"><div class="score-bar-fill cbf" style="width:${r.cbf_score}%"></div></div>
+          </div>
+          <div class="score-bar-item">
+            <div class="score-bar-label"><span>Profile</span><span>${r.rf_score}%</span></div>
+            <div class="score-bar-track"><div class="score-bar-fill rf" style="width:${r.rf_score}%"></div></div>
+          </div>
+          <div class="score-bar-item">
+            <div class="score-bar-label"><span>Similar</span><span>${r.knn_score}%</span></div>
+            <div class="score-bar-track"><div class="score-bar-fill knn" style="width:${r.knn_score}%"></div></div>
+          </div>
+        </div>
+        <div class="card-footer">
+          <div class="card-cost">From <strong>$${r.cost_low_usd}</strong><span style="color:#aaa"> – $${r.cost_high_usd}</span></div>
+          <div class="card-duration">${r.min_duration_hrs}–${r.max_duration_hrs} hrs</div>
+        </div>
+      </div>`;
+    grid.appendChild(card);
+  });
+}
+
+// ── Modal ─────────────────────────────────────────────────────────────────
+function openModal(r) {
+  const acts = r.activities.map(a=>`<div class="modal-act">${a}</div>`).join('');
+  const tags = r.interest_tags.map(t=>`<div class="modal-act" style="background:#f5f0ff;color:#4F2E7B">${t}</div>`).join('');
+  const reasons = r.matched_reasons.map(rs=>`<div class="reason" style="margin-bottom:5px">${rs}</div>`).join('');
+
+  document.getElementById('modalContent').innerHTML = `
+    <div class="modal-header">
+      <div>
+        <div class="modal-title">${r.name}</div>
+        <div style="font-size:12px;color:var(--text-soft);margin-top:3px">${r.province} · ${r.district} · ${r.category}</div>
+      </div>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="modal-section">
+        <div class="modal-section-label">About</div>
+        <div class="modal-desc">${r.description}</div>
+        <div style="font-size:12px;color:var(--text-soft);margin-top:6px">${r.location_desc}</div>
+      </div>
+      <div class="modal-stats">
+        <div class="modal-stat">
+          <div class="modal-stat-val">${r.suitability_score}%</div>
+          <div class="modal-stat-lbl">Suitability score</div>
+        </div>
+        <div class="modal-stat">
+          <div class="modal-stat-val">$${r.cost_low_usd} – $${r.cost_high_usd}</div>
+          <div class="modal-stat-lbl">Estimated cost</div>
+        </div>
+        <div class="modal-stat">
+          <div class="modal-stat-val">${r.min_duration_hrs} – ${r.max_duration_hrs} hrs</div>
+          <div class="modal-stat-lbl">Visit duration</div>
+        </div>
+        <div class="modal-stat">
+          <div class="modal-stat-val">Rank #${r.rank}</div>
+          <div class="modal-stat-lbl">Match ranking</div>
+        </div>
+      </div>
+      <div class="modal-section" style="margin-top:14px">
+        <div class="modal-section-label">Activities</div>
+        <div class="modal-activities">${acts}</div>
+      </div>
+      <div class="modal-section">
+        <div class="modal-section-label">Interest tags</div>
+        <div class="modal-activities">${tags}</div>
+      </div>
+      <div class="modal-section">
+        <div class="modal-section-label">Why this matches you</div>
+        ${reasons}
+      </div>
+      <div style="margin-top:4px;padding:10px 12px;background:var(--sand);border-radius:8px;font-size:11.5px;color:var(--text-soft)">
+        AI-generated suggestion. Not a guaranteed travel plan.
+      </div>
+    </div>`;
+  document.getElementById('modal').classList.add('open');
+}
+
+function closeModal() {
+  document.getElementById('modal').classList.remove('open');
+}
+
+// ── Feedback ──────────────────────────────────────────────────────────────
+function rateStar(n) {
+  currentRating = n;
+  document.querySelectorAll('.star').forEach((s,i) => {
+    s.classList.toggle('lit', i < n);
+  });
+}
+
+async function sendFeedback() {
+  if (!currentRating) { rateStar(3); }
+  try {
+    await fetch(`${API}/feedback`, {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({session_id: currentSession, rating: currentRating}),
+    });
+  } catch(e) {}
+  document.getElementById('feedbackBar').innerHTML = `
+    <span style="color:var(--green-mid)">Thank you for your feedback! It helps improve future recommendations.</span>`;
+}
+</script>
+</body>
+</html>

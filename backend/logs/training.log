@@ -1,0 +1,30 @@
+2026-04-13 06:10:08,294  [INFO]  ============================================================
+2026-04-13 06:10:08,294  [INFO]    AITS High-Accuracy Training Pipeline
+2026-04-13 06:10:08,294  [INFO]  ============================================================
+2026-04-13 06:10:08,294  [INFO]  [STEP 1] Loading: data/FINAL_UPDATED_DATASET_v3.xlsx
+2026-04-13 06:10:09,167  [INFO]    → 1,000 rows | ['number', 'attraction_id', 'area of attraction', 'category', 'province', 'district', 'location_desc', 'description', 'activities', 'interest_tags', 'travel means', 'accommodation', 'time spent', 'min_duration_hrs', 'max_duration_hrs', 'cost_low_usd', 'cost_high_usd', 'visiting only budget', 'extra_cost', 'total_budget', 'infrastructure', 'medical health support', 'security', 'area development', 'season', 'tour guide', 'nationality', 'visitor_type', 'rating', 'suitability_score']
+2026-04-13 06:10:09,167  [INFO]    → Schema valid
+2026-04-13 06:10:09,168  [INFO]  [STEP 2] Preprocessing + feature engineering...
+2026-04-13 06:10:09,200  [INFO]    → 27 RF features | 9 KNN features
+2026-04-13 06:10:09,200  [INFO]  [STEP 3] Training TF-IDF (CBF)...
+2026-04-13 06:10:09,206  [INFO]    → Matrix: (18, 632) | vocab: 632
+2026-04-13 06:10:09,206  [INFO]  [STEP 4] Training RandomForestRegressor (enhanced features)...
+2026-04-13 06:10:22,288  [INFO]    → MAE=2.879 | R²=0.752 | CV-R²=0.544±0.429
+2026-04-13 06:10:22,496  [INFO]    → Top features:
+extra_cost_norm      0.123578
+rating_norm          0.094318
+rating_norm2         0.090114
+time spent_enc       0.078579
+accommodation_enc    0.068677
+nationality_enc      0.068300
+total_budget_norm    0.056147
+max_duration_norm    0.043420
+2026-04-13 06:10:22,497  [INFO]  [STEP 5] Training KNN (CF, k=10)...
+2026-04-13 06:10:22,498  [INFO]    → Fitted on 1,000 records
+2026-04-13 06:10:22,499  [INFO]  [STEP 6] Saving artifacts...
+2026-04-13 06:10:22,637  [INFO]    → Saved: models/aits_model.pkl
+2026-04-13 06:10:22,661  [INFO]    → NFR-P6 (R²≥0.70): True
+2026-04-13 06:10:22,662  [INFO]  ============================================================
+2026-04-13 06:10:22,662  [INFO]    DONE  |  model: aits-v20260413_061022
+2026-04-13 06:10:22,662  [INFO]    R²=0.7525  MAE=2.8791  NFR-P6=True
+2026-04-13 06:10:22,662  [INFO]  ============================================================
