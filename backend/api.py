@@ -90,6 +90,12 @@ class AdminUser(db.Model):
     is_active = db.Column(db.Boolean, default=True)
     last_login = db.Column(db.DateTime)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    # FR1.7 — account lockout
+    failed_attempts = db.Column(db.Integer, default=0)
+    locked_until = db.Column(db.DateTime, nullable=True)
+    # FR1.5 — password reset
+    reset_token = db.Column(db.String(64), nullable=True)
+    reset_token_expires = db.Column(db.DateTime, nullable=True)
 
 class UserSession(db.Model):
     __tablename__ = 'user_sessions'
@@ -133,6 +139,17 @@ class DatasetVersion(db.Model):
     is_active = db.Column(db.Boolean, default=False)
     validation_status = db.Column(db.String(50), default='pending')
 
+class TouristUser(db.Model):
+    __tablename__ = 'tourist_users'
+    user_id = db.Column(db.String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    full_name = db.Column(db.String(100), nullable=False)
+    email = db.Column(db.String(120), unique=True, nullable=False)
+    password_hash = db.Column(db.String(128), nullable=False)
+    nationality = db.Column(db.String(50), default='Other')
+    is_active = db.Column(db.Boolean, default=True)
+    last_login = db.Column(db.DateTime)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
 # Create tables
 with app.app_context():
     db.create_all()
@@ -161,18 +178,81 @@ def cors(r):
 def options(): return jsonify({}), 200
 
 
+# ── Tourist auth endpoints ────────────────────────────────────────────────
+@app.post("/user/register")
+def user_register():
+    data = request.get_json(force=True, silent=True) or {}
+    full_name = data.get('full_name', '').strip()
+    email     = data.get('email', '').strip().lower()
+    password  = data.get('password', '')
+    nationality = data.get('nationality', 'Other')
+
+    if not full_name or not email or not password:
+        return jsonify({"error": "Name, email and password are required"}), 400
+    if len(password) < 6:
+        return jsonify({"error": "Password must be at least 6 characters"}), 400
+    if TouristUser.query.filter_by(email=email).first():
+        return jsonify({"error": "Email already registered"}), 409
+
+    hashed = bcrypt.hashpw(password.encode('utf-8'), bcrypt.gensalt()).decode('utf-8')
+    user = TouristUser(full_name=full_name, email=email, password_hash=hashed, nationality=nationality)
+    db.session.add(user)
+    db.session.commit()
+
+    token = create_access_token(identity=f"tourist:{user.user_id}")
+    return jsonify({
+        "access_token": token,
+        "user": {"user_id": user.user_id, "full_name": user.full_name, "email": user.email, "role": "tourist"}
+    }), 201
+
+
+@app.post("/user/login")
+def user_login():
+    data = request.get_json(force=True, silent=True) or {}
+    email    = data.get('email', '').strip().lower()
+    password = data.get('password', '')
+
+    if not email or not password:
+        return jsonify({"error": "Email and password required"}), 400
+
+    user = TouristUser.query.filter_by(email=email, is_active=True).first()
+    if not user or not bcrypt.checkpw(password.encode('utf-8'), user.password_hash.encode('utf-8')):
+        return jsonify({"error": "Invalid email or password"}), 401
+
+    user.last_login = datetime.utcnow()
+    db.session.commit()
+
+    token = create_access_token(identity=f"tourist:{user.user_id}")
+    return jsonify({
+        "access_token": token,
+        "user": {"user_id": user.user_id, "full_name": user.full_name, "email": user.email, "role": "tourist"}
+    })
+
+
 # ── Serve frontend ────────────────────────────────────────────────────────
 @app.get("/")
 def serve_index():
-    return send_from_directory(str(FRONTEND_DIR), "index.html")
+    resp = send_from_directory(str(FRONTEND_DIR), "index.html")
+    resp.headers["Content-Type"] = "text/html; charset=utf-8"
+    return resp
 
 @app.get("/admin")
 def serve_admin():
-    return send_from_directory(str(FRONTEND_DIR), "admin.html")
+    resp = send_from_directory(str(FRONTEND_DIR), "admin.html")
+    resp.headers["Content-Type"] = "text/html; charset=utf-8"
+    return resp
 
 @app.get("/admin-login")
 def serve_admin_login():
-    return send_from_directory(str(FRONTEND_DIR), "admin-login.html")
+    resp = send_from_directory(str(FRONTEND_DIR), "admin-login.html")
+    resp.headers["Content-Type"] = "text/html; charset=utf-8"
+    return resp
+
+@app.get("/user-login")
+def serve_user_login():
+    resp = send_from_directory(str(FRONTEND_DIR), "user-login.html")
+    resp.headers["Content-Type"] = "text/html; charset=utf-8"
+    return resp
 
 
 @app.get("/health")
@@ -185,28 +265,43 @@ def admin_login():
     data = request.get_json(force=True, silent=True) or {}
     email = data.get('email')
     password = data.get('password')
-    
+
     if not email or not password:
         return jsonify({"error": "Email and password required"}), 400
-    
-    user = AdminUser.query.filter_by(email=email, is_active=True).first()
-    if not user or not bcrypt.checkpw(password.encode('utf-8'), user.password_hash.encode('utf-8')):
-        # Log failed attempt (FR1.6)
+
+    user = AdminUser.query.filter_by(email=email).first()
+
+    # FR1.7 — check lockout
+    if user and user.locked_until and user.locked_until > datetime.utcnow():
+        remaining = int((user.locked_until - datetime.utcnow()).total_seconds() / 60)
+        log.warning(f"Locked account login attempt: {email} from {request.remote_addr}")
+        return jsonify({"error": f"Account locked. Try again in {remaining} minute(s)."}), 423
+
+    if not user or not user.is_active or not bcrypt.checkpw(password.encode('utf-8'), user.password_hash.encode('utf-8')):
+        # FR1.6 — log failed attempt
         log.warning(f"Failed login attempt for {email} from {request.remote_addr}")
+        if user:
+            user.failed_attempts = (user.failed_attempts or 0) + 1
+            # FR1.7 — lock after 5 failures
+            if user.failed_attempts >= 5:
+                user.locked_until = datetime.utcnow() + timedelta(minutes=30)
+                db.session.commit()
+                return jsonify({"error": "Account locked after 5 failed attempts. Try again in 30 minutes."}), 423
+            db.session.commit()
         return jsonify({"error": "Invalid credentials"}), 401
-    
-    # Update last login
+
+    # Successful login — reset counters
+    user.failed_attempts = 0
+    user.locked_until = None
     user.last_login = datetime.utcnow()
     db.session.commit()
-    
-    # Create JWT (FR1.4)
-    access_token = create_access_token(identity=user.admin_id, expires_delta=None)  # 8 hours default
-    
-    # Log successful login
+
+    access_token = create_access_token(identity=user.admin_id, expires_delta=None)
+
     audit = AuditLog(actor_id=user.admin_id, action="login", ip_address=request.remote_addr)
     db.session.add(audit)
     db.session.commit()
-    
+
     return jsonify({
         "access_token": access_token,
         "user": {
@@ -224,16 +319,82 @@ def create_admin():
     email = data.get('email')
     password = data.get('password')
     full_name = data.get('full_name', 'Admin User')
-    
+
     if AdminUser.query.count() > 0:
         return jsonify({"error": "Admin already exists"}), 400
-    
+
     hashed = bcrypt.hashpw(password.encode('utf-8'), bcrypt.gensalt()).decode('utf-8')
     admin = AdminUser(email=email, password_hash=hashed, full_name=full_name)
     db.session.add(admin)
     db.session.commit()
-    
     return jsonify({"message": "Admin created", "admin_id": admin.admin_id})
+
+
+# FR1.5 — Password reset request
+@app.post("/admin/password-reset/request")
+def admin_password_reset_request():
+    data  = request.get_json(force=True, silent=True) or {}
+    email = data.get('email', '').strip().lower()
+    user  = AdminUser.query.filter_by(email=email, is_active=True).first()
+    # Always return 200 to prevent email enumeration
+    if user:
+        import secrets
+        token = secrets.token_urlsafe(32)
+        user.reset_token = token
+        user.reset_token_expires = datetime.utcnow() + timedelta(hours=1)
+        db.session.commit()
+        reset_url = f"http://localhost:5000/admin-login?reset_token={token}"
+        if mail:
+            try:
+                msg = Message("AITS Password Reset", recipients=[email])
+                msg.body = f"Click to reset your password (valid 1 hour):\n{reset_url}"
+                mail.send(msg)
+            except Exception as e:
+                log.error(f"Email send failed: {e}")
+        else:
+            log.info(f"[DEV] Password reset token for {email}: {token}")
+    return jsonify({"message": "If that email exists, a reset link has been sent."})
+
+
+# FR1.5 — Password reset confirm
+@app.post("/admin/password-reset/confirm")
+def admin_password_reset_confirm():
+    data     = request.get_json(force=True, silent=True) or {}
+    token    = data.get('token', '')
+    password = data.get('password', '')
+    if len(password) < 8:
+        return jsonify({"error": "Password must be at least 8 characters"}), 400
+    user = AdminUser.query.filter_by(reset_token=token).first()
+    if not user or not user.reset_token_expires or user.reset_token_expires < datetime.utcnow():
+        return jsonify({"error": "Invalid or expired reset token"}), 400
+    user.password_hash    = bcrypt.hashpw(password.encode('utf-8'), bcrypt.gensalt()).decode('utf-8')
+    user.reset_token      = None
+    user.reset_token_expires = None
+    user.failed_attempts  = 0
+    user.locked_until     = None
+    db.session.commit()
+    return jsonify({"message": "Password reset successful. You can now log in."})
+
+
+# FR1.7 — Admin unlock endpoint (for manual unlock by another admin)
+@app.post("/admin/unlock/<target_email>")
+@jwt_required()
+def admin_unlock(target_email):
+    current_user = get_jwt_identity()
+    user = AdminUser.query.get(current_user)
+    if not user:
+        return jsonify({"error": "Unauthorized"}), 401
+    target = AdminUser.query.filter_by(email=target_email).first()
+    if not target:
+        return jsonify({"error": "User not found"}), 404
+    target.failed_attempts = 0
+    target.locked_until    = None
+    audit = AuditLog(actor_id=user.admin_id, action="unlock_account",
+                     entity_type="admin_user", entity_id=target.admin_id,
+                     ip_address=request.remote_addr)
+    db.session.add(audit)
+    db.session.commit()
+    return jsonify({"message": f"Account {target_email} unlocked"})
 
 
 @app.post("/recommend")
@@ -250,10 +411,17 @@ def recommend():
         visitor_type  = data.get("visitor_type","international"),
         nationality   = data.get("nationality","Other"),
         raw_text      = data.get("raw_text",""),
+        party_size    = int(data.get("party_size", 1)),
     )
     top_n   = max(3, min(10, int(data.get("top_n",5))))
     results = engine.recommend(pref, top_n=top_n)
     session_id = str(uuid.uuid4())[:8]
+
+    # FR3.9 — log recommendation query
+    log.info(f"[RECOMMEND] session={session_id} interests={pref.interests} "
+             f"budget={pref.budget_min}-{pref.budget_max} days={pref.duration_days} "
+             f"party={pref.party_size} top1={results[0].name if results else 'none'} "
+             f"score={results[0].suitability_score if results else 0}")
 
     # Create session record (FR6.2)
     session = UserSession(
@@ -749,6 +917,6 @@ def export_analytics():
 
 
 if __name__ == "__main__":
-    port = int(os.getenv('PORT', '5001'))
+    port = int(os.getenv('PORT', '5000'))
     debug = os.getenv('NODE_ENV', '').lower() == 'development'
     app.run(host="0.0.0.0", port=port, debug=debug)

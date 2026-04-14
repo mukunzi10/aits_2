@@ -28,3 +28,121 @@ max_duration_norm    0.043420
 2026-04-13 06:10:22,662  [INFO]    DONE  |  model: aits-v20260413_061022
 2026-04-13 06:10:22,662  [INFO]    RÂ²=0.7525  MAE=2.8791  NFR-P6=True
 2026-04-13 06:10:22,662  [INFO]  ============================================================
+2026-04-14 01:03:39,921  [INFO]  ============================================================
+2026-04-14 01:03:39,923  [INFO]    AITS High-Accuracy Training Pipeline
+2026-04-14 01:03:39,923  [INFO]  ============================================================
+2026-04-14 01:03:39,924  [INFO]  [STEP 1] Loading: data/FINAL_UPDATED_DATASET_v3.xlsx
+2026-04-14 01:03:43,725  [INFO]  [STEP 2] Preprocessing + feature engineering...
+2026-04-14 01:03:44,068  [INFO]  [STEP 3] Training TF-IDF (CBF)...
+2026-04-14 01:03:44,100  [INFO]  [STEP 4] Training RandomForestRegressor (enhanced features)...
+2026-04-14 01:04:01,291  [INFO]  [STEP 5] Training KNN (CF, k=10)...
+2026-04-14 01:04:01,299  [INFO]  [STEP 6] Saving artifacts...
+2026-04-14 01:04:01,521  [INFO]  ============================================================
+2026-04-14 01:04:01,522  [INFO]    DONE  |  model: aits-v20260414_010401
+2026-04-14 01:04:01,522  [INFO]    R²=0.7525  MAE=2.8791  NFR-P6=True
+2026-04-14 01:04:01,523  [INFO]  ============================================================
+2026-04-14 01:13:35,385  [INFO]  ==============================================================
+2026-04-14 01:13:35,386  [INFO]    AITS Improved Training Pipeline (anti-underfitting)
+2026-04-14 01:13:35,386  [INFO]  ==============================================================
+2026-04-14 01:13:35,386  [INFO]  [STEP 1] Loading: data/FINAL_UPDATED_DATASET_v3.xlsx
+2026-04-14 01:13:36,301  [INFO]    -> 1,000 rows | 18 attractions
+2026-04-14 01:13:36,301  [INFO]    -> Schema valid
+2026-04-14 01:13:36,301  [INFO]  [STEP 2] Feature engineering + target encoding...
+2026-04-14 01:13:36,348  [INFO]    -> RF features: 35 | KNN base: 7
+2026-04-14 01:13:36,348  [INFO]  [STEP 3] Training TF-IDF (Content-Based Filtering)...
+2026-04-14 01:13:36,365  [INFO]    -> Matrix: (18, 632)
+2026-04-14 01:13:36,366  [INFO]  [STEP 4] Training RandomForestRegressor (1000 trees + target encoding)...
+2026-04-14 01:13:38,469  [INFO]    -> Test  R²=0.7536  MAE=2.835
+2026-04-14 01:13:38,469  [INFO]    -> Running 5-fold CV (no leakage)...
+2026-04-14 01:13:41,895  [INFO]    -> CV   R²=0.7225±0.026
+2026-04-14 01:13:42,131  [INFO]    -> Top-10 features:
+extra_x_rating_n        0.128326
+att_target_enc_n        0.097077
+rating_n                0.078749
+extra_cost_n            0.070265
+acc_x_extra_n           0.062877
+nationality_e           0.061831
+acc_x_rating_n          0.045041
+dist_target_enc_n       0.037488
+extra_pct_of_total_n    0.030690
+season_e                0.027549
+2026-04-14 01:13:42,133  [INFO]  [STEP 5] Training KNN (Collaborative Filtering, k=10)...
+2026-04-14 01:13:42,139  [INFO]    -> Fitted on 1,000 records
+2026-04-14 01:13:42,139  [INFO]  [STEP 6] Saving artifacts...
+2026-04-14 01:13:42,308  [INFO]    -> Saved: models\aits_model.pkl  |  NFR-P6: True
+2026-04-14 01:13:42,309  [INFO]  ==============================================================
+2026-04-14 01:13:42,309  [INFO]    DONE  |  aits-v20260414_011342
+2026-04-14 01:13:42,309  [INFO]    Test R²=0.7536  MAE=2.8352
+2026-04-14 01:13:42,309  [INFO]    CV R²=0.7225+/-0.0256  (no leakage)
+2026-04-14 01:13:42,309  [INFO]    NFR-P6 passed: True
+2026-04-14 01:13:42,309  [INFO]  ==============================================================
+2026-04-14 01:23:23,672  [INFO]  ==============================================================
+2026-04-14 01:23:23,672  [INFO]    AITS Improved Training Pipeline (anti-underfitting)
+2026-04-14 01:23:23,673  [INFO]  ==============================================================
+2026-04-14 01:23:23,673  [INFO]  [STEP 1] Loading: data/FINAL_UPDATED_DATASET_v3.xlsx
+2026-04-14 01:23:24,965  [INFO]    -> 1,000 rows | 18 attractions
+2026-04-14 01:23:24,966  [INFO]    -> Schema valid
+2026-04-14 01:23:24,966  [INFO]  [STEP 2] Feature engineering + target encoding...
+2026-04-14 01:23:25,061  [INFO]    -> RF features: 35 | KNN base: 7
+2026-04-14 01:23:25,061  [INFO]  [STEP 3] Training TF-IDF (Content-Based Filtering)...
+2026-04-14 01:23:25,080  [INFO]    -> Matrix: (18, 632)
+2026-04-14 01:23:25,080  [INFO]  [STEP 4] Training RandomForestRegressor (1000 trees + target encoding)...
+2026-04-14 01:23:27,368  [INFO]    -> Test  R²=0.7536  MAE=2.835
+2026-04-14 01:23:27,369  [INFO]    -> Running 5-fold CV (no leakage)...
+2026-04-14 01:23:30,898  [INFO]    -> CV   R²=0.7225±0.026
+2026-04-14 01:23:31,190  [INFO]    -> Top-10 features:
+extra_x_rating_n        0.128326
+att_target_enc_n        0.097077
+rating_n                0.078749
+extra_cost_n            0.070265
+acc_x_extra_n           0.062877
+nationality_e           0.061831
+acc_x_rating_n          0.045041
+dist_target_enc_n       0.037488
+extra_pct_of_total_n    0.030690
+season_e                0.027549
+2026-04-14 01:23:31,194  [INFO]  [STEP 5] Training KNN (Collaborative Filtering, k=10)...
+2026-04-14 01:23:31,196  [INFO]    -> Fitted on 1,000 records
+2026-04-14 01:23:31,196  [INFO]  [STEP 6] Saving artifacts...
+2026-04-14 01:23:31,301  [INFO]    -> Saved: models\aits_model.pkl  |  NFR-P6: True
+2026-04-14 01:23:31,301  [INFO]  ==============================================================
+2026-04-14 01:23:31,301  [INFO]    DONE  |  aits-v20260414_012331
+2026-04-14 01:23:31,302  [INFO]    Test R²=0.7536  MAE=2.8352
+2026-04-14 01:23:31,302  [INFO]    CV R²=0.7225+/-0.0256  (no leakage)
+2026-04-14 01:23:31,303  [INFO]    NFR-P6 passed: True
+2026-04-14 01:23:31,303  [INFO]  ==============================================================
+2026-04-14 06:22:37,403  [INFO]  ==============================================================
+2026-04-14 06:22:37,404  [INFO]    AITS Improved Training Pipeline (anti-underfitting)
+2026-04-14 06:22:37,405  [INFO]  ==============================================================
+2026-04-14 06:22:37,405  [INFO]  [STEP 1] Loading: data/FINAL_UPDATED_DATASET_v3.xlsx
+2026-04-14 06:22:39,423  [INFO]    -> 1,000 rows | 18 attractions
+2026-04-14 06:22:39,423  [INFO]    -> Schema valid
+2026-04-14 06:22:39,424  [INFO]  [STEP 2] Feature engineering + target encoding...
+2026-04-14 06:22:39,490  [INFO]    -> RF features: 35 | KNN base: 7
+2026-04-14 06:22:39,490  [INFO]  [STEP 3] Training TF-IDF (Content-Based Filtering)...
+2026-04-14 06:22:39,519  [INFO]    -> Matrix: (18, 632)
+2026-04-14 06:22:39,520  [INFO]  [STEP 4] Training RandomForestRegressor (1000 trees + target encoding)...
+2026-04-14 06:22:40,064  [INFO]    -> Test  R²=0.7510  MAE=2.854
+2026-04-14 06:22:40,064  [INFO]    -> Running 5-fold CV (no leakage)...
+2026-04-14 06:22:41,646  [INFO]    -> CV   R²=0.7191±0.026
+2026-04-14 06:22:41,742  [INFO]    -> Top-10 features:
+extra_x_rating_n        0.132746
+att_target_enc_n        0.092613
+rating_n                0.081026
+extra_cost_n            0.076805
+nationality_e           0.060832
+acc_x_extra_n           0.060820
+acc_x_rating_n          0.049058
+dist_target_enc_n       0.041421
+acc_flag                0.029008
+extra_pct_of_total_n    0.028735
+2026-04-14 06:22:41,746  [INFO]  [STEP 5] Training KNN (Collaborative Filtering, k=10)...
+2026-04-14 06:22:41,751  [INFO]    -> Fitted on 1,000 records
+2026-04-14 06:22:41,752  [INFO]  [STEP 6] Saving artifacts...
+2026-04-14 06:22:41,818  [INFO]    -> Saved: models\aits_model.pkl  |  NFR-P6: True
+2026-04-14 06:22:41,819  [INFO]  ==============================================================
+2026-04-14 06:22:41,819  [INFO]    DONE  |  aits-v20260414_062241
+2026-04-14 06:22:41,820  [INFO]    Test R²=0.751  MAE=2.8543
+2026-04-14 06:22:41,820  [INFO]    CV R²=0.7191+/-0.026  (no leakage)
+2026-04-14 06:22:41,820  [INFO]    NFR-P6 passed: True
+2026-04-14 06:22:41,820  [INFO]  ==============================================================

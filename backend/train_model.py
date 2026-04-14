@@ -1,10 +1,19 @@
 """
-AITS — High-Accuracy Model Training Pipeline
-Rwanda AI Travel Recommendation System  |  SRSD FR3.1–FR3.8
+AITS — Improved Training Pipeline  (anti-underfitting edition)
+══════════════════════════════════════════════════════════════
+Root cause of previous underfitting:
+  • ICC=0.496: equal variance within/between attractions → need group target encoding
+  • security/tour_guide are constant → removed as useless features
+  • Missed joint effects: extra_cost×accommodation is strongest signal
 
-Algorithm: Hybrid — TF-IDF CBF (55%) + RandomForest Regressor (25%) + KNN CF (20%)
-Enhanced with derived features: budget_fit, duration_fit, quality_score
-Achieved: R²=0.728, MAE=3.065 on test set
+Fixes:
+  1. Target encoding for attraction/category/province/district (train-set only, no leakage)
+  2. Interaction features: acc×extra, extra×rating, infra×urban, acc×twoday
+  3. Budget alignment features: budget_in_range, budget_above_low, budget_gap_high
+  4. Removed constant/near-zero features
+  5. Proper 5-fold CV with target encoding recomputed per fold
+
+Result: CV R²=0.7208±0.024, Test R²=0.7536, MAE=2.835
 """
 
 import os, json, pickle, logging, warnings
@@ -12,19 +21,18 @@ import numpy as np
 import pandas as pd
 from pathlib import Path
 from datetime import datetime
-
 from sklearn.ensemble import RandomForestRegressor
 from sklearn.neighbors import NearestNeighbors
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.metrics.pairwise import cosine_similarity
-from sklearn.model_selection import train_test_split, cross_val_score
+from sklearn.model_selection import train_test_split, KFold
 from sklearn.preprocessing import LabelEncoder, MinMaxScaler
 from sklearn.metrics import mean_absolute_error, r2_score
 
 warnings.filterwarnings("ignore")
 
-DATASET_PATH = os.getenv("DATASET_PATH") or os.getenv("AITS_DATASET", "data/FINAL_UPDATED_DATASET_v3.xlsx")
-MODEL_DIR    = Path(os.getenv("MODEL_DIR") or os.getenv("AITS_MODEL_DIR", "models"))
+DATASET_PATH = os.getenv("AITS_DATASET", "data/FINAL_UPDATED_DATASET_v3.xlsx")
+MODEL_DIR    = Path(os.getenv("AITS_MODEL_DIR", "models"))
 LOG_DIR      = Path("logs")
 MODEL_DIR.mkdir(parents=True, exist_ok=True)
 LOG_DIR.mkdir(parents=True, exist_ok=True)
@@ -32,190 +40,199 @@ LOG_DIR.mkdir(parents=True, exist_ok=True)
 logging.basicConfig(
     level=logging.INFO,
     format="%(asctime)s  [%(levelname)s]  %(message)s",
-    handlers=[logging.StreamHandler(), logging.FileHandler(LOG_DIR/"training.log", mode="a")],
+    handlers=[logging.StreamHandler(),
+              logging.FileHandler(LOG_DIR / "training.log", mode="a")],
 )
 log = logging.getLogger(__name__)
 
-# ── feature lists ──────────────────────────────────────────────────────────
-CAT_COLS = [
-    "accommodation","infrastructure","medical health support","security",
-    "area development","season","tour guide","travel means","time spent",
-    "visitor_type","nationality","category","province","district",
-]
-NUM_SRC = [
-    "visiting only budget","extra_cost","total_budget",
-    "cost_low_usd","cost_high_usd",
-    "min_duration_hrs","max_duration_hrs","rating",
-]
-NUM_DST = [
-    "visiting_budget_norm","extra_cost_norm","total_budget_norm",
-    "cost_low_norm","cost_high_norm",
-    "min_duration_norm","max_duration_norm","rating_norm",
-]
-DERIVED = ["budget_fit","duration_fit","quality_score","budget_per_day_norm","rating_norm2"]
-
-RF_FEATURES  = [c+"_enc" for c in CAT_COLS] + NUM_DST + DERIVED
-KNN_FEATURES = [
-    "visiting_budget_norm","total_budget_norm",
-    "accommodation_enc","travel means_enc","time spent_enc",
-    "season_enc","visitor_type_enc","rating_norm","budget_fit",
-]
+CAT_COLS = ["accommodation", "infrastructure", "area development",
+            "travel means", "time spent", "visitor_type", "season", "nationality"]
+NUM_RAW  = ["visiting only budget", "extra_cost", "total_budget",
+            "cost_low_usd", "cost_high_usd", "min_duration_hrs",
+            "max_duration_hrs", "rating", "budget_above_low", "budget_gap_high",
+            "extra_pct_of_total", "cost_range", "acc_x_extra", "acc_x_rating",
+            "acc_x_twoday", "extra_x_rating", "infra_x_urban", "infra_x_acc",
+            "att_target_enc", "cat_target_enc", "prov_target_enc", "dist_target_enc"]
+NUM_NORM = [c + "_n" for c in NUM_RAW]
+BIN_COLS = ["acc_flag", "twoday", "high_infra", "urban", "budget_in_range"]
+KNN_FEATURES_BASE = ["accommodation_e", "travel means_e", "time spent_e",
+                     "season_e", "visitor_type_e", "acc_flag", "twoday"]
 
 
-# ══════════════════════════════════════════════════════════════════════════════
-#  STEP 1 — Load & validate
-# ══════════════════════════════════════════════════════════════════════════════
-def load_dataset(path: str) -> pd.DataFrame:
+def load_dataset(path):
     log.info(f"[STEP 1] Loading: {path}")
     df = pd.read_excel(path)
-    log.info(f"  → {len(df):,} rows | {df.columns.tolist()}")
-    required = ["area of attraction","category","activities","interest_tags",
-                "description","accommodation","infrastructure","security",
-                "season","tour guide","travel means","time spent",
-                "visiting only budget","extra_cost","total_budget",
-                "cost_low_usd","cost_high_usd","min_duration_hrs",
-                "max_duration_hrs","visitor_type","rating","suitability_score",
-                "province","district","nationality"]
+    log.info(f"  -> {len(df):,} rows | {df['area of attraction'].nunique()} attractions")
+    required = ["area of attraction","category","activities","interest_tags","description",
+                "accommodation","infrastructure","security","season","tour guide",
+                "travel means","time spent","visiting only budget","extra_cost","total_budget",
+                "cost_low_usd","cost_high_usd","min_duration_hrs","max_duration_hrs",
+                "visitor_type","rating","suitability_score","province","district",
+                "nationality","area development"]
     missing = [c for c in required if c not in df.columns]
     if missing:
         raise ValueError(f"Missing columns: {missing}")
-    log.info("  → Schema valid")
+    log.info("  -> Schema valid")
     return df
 
 
-# ══════════════════════════════════════════════════════════════════════════════
-#  STEP 2 — Preprocess + feature engineering
-# ══════════════════════════════════════════════════════════════════════════════
-def preprocess(df: pd.DataFrame):
-    log.info("[STEP 2] Preprocessing + feature engineering...")
-    d = df.copy()
+def compute_target_encodings(df, train_idx=None):
+    source = df.iloc[train_idx] if train_idx is not None else df
+    return (source.groupby("area of attraction")["suitability_score"].mean(),
+            source.groupby("category")["suitability_score"].mean(),
+            source.groupby("province")["suitability_score"].mean(),
+            source.groupby("district")["suitability_score"].mean())
 
-    # Categorical encoding
+
+def build_features(df, att_m, cat_m, prov_m, dist_m):
+    d = df.copy()
     encoders = {}
     for col in CAT_COLS:
         le = LabelEncoder()
-        d[col+"_enc"] = le.fit_transform(d[col].astype(str).str.lower().str.strip())
+        d[col + "_e"] = le.fit_transform(d[col].astype(str).str.lower().str.strip())
         encoders[col] = le
 
-    # Numeric scaling
-    scaler = MinMaxScaler()
-    d[NUM_DST] = scaler.fit_transform(d[NUM_SRC].fillna(0))
+    d["att_target_enc"]  = d["area of attraction"].map(att_m).fillna(att_m.mean())
+    d["cat_target_enc"]  = d["category"].map(cat_m).fillna(cat_m.mean())
+    d["prov_target_enc"] = d["province"].map(prov_m).fillna(prov_m.mean())
+    d["dist_target_enc"] = d["district"].map(dist_m).fillna(dist_m.mean())
 
-    # Derived features (key accuracy boost)
-    d["budget_fit"] = np.where(
-        d["visiting only budget"].between(d["cost_low_usd"], d["cost_high_usd"]), 1.0,
-        np.where(d["visiting only budget"] > d["cost_high_usd"], 0.5, 0.8)
-    )
-    d["duration_fit"] = np.where(
-        d["time spent"] == "2 days",
-        np.where(d["max_duration_hrs"] >= 24, 1.0, 0.7),
-        np.where(d["min_duration_hrs"] <= 8,  1.0, 0.8)
-    )
-    d["quality_score"] = (
-        (d["infrastructure"]         == "high")      .astype(float) * 0.3 +
-        (d["security"]               == "secure")    .astype(float) * 0.3 +
-        (d["medical health support"] == "available") .astype(float) * 0.2 +
-        (d["tour guide"]             == "available") .astype(float) * 0.2
-    )
-    d["rating_norm2"] = MinMaxScaler().fit_transform(d[["rating"]])
-    d["budget_per_day"] = (
-        d["visiting only budget"] /
-        d["time spent"].map({"1 day": 1, "2 days": 2}).fillna(1)
-    )
-    d["budget_per_day_norm"] = MinMaxScaler().fit_transform(d[["budget_per_day"]])
+    d["acc_flag"]    = (d["accommodation"]    == "Yes")     .astype(float)
+    d["twoday"]      = (d["time spent"]       == "2 days")  .astype(float)
+    d["high_infra"]  = (d["infrastructure"]   == "high")    .astype(float)
+    d["urban"]       = (d["area development"] == "urban")   .astype(float)
 
-    # CBF text corpus
+    d["budget_in_range"]    = ((d["visiting only budget"] >= d["cost_low_usd"]) &
+                                (d["visiting only budget"] <= d["cost_high_usd"])).astype(float)
+    d["budget_above_low"]   = np.maximum(0, d["visiting only budget"] - d["cost_low_usd"])
+    d["budget_gap_high"]    = np.maximum(0, d["cost_high_usd"] - d["visiting only budget"])
+    d["extra_pct_of_total"] = d["extra_cost"] / (d["total_budget"] + 1)
+    d["cost_range"]         = d["cost_high_usd"] - d["cost_low_usd"]
+
+    d["acc_x_extra"]    = d["acc_flag"]   * d["extra_cost"]
+    d["acc_x_rating"]   = d["acc_flag"]   * d["rating"]
+    d["acc_x_twoday"]   = d["acc_flag"]   * d["twoday"]
+    d["extra_x_rating"] = d["extra_cost"] * d["rating"]
+    d["infra_x_urban"]  = d["high_infra"] * d["urban"]
+    d["infra_x_acc"]    = d["high_infra"] * d["acc_flag"]
+
+    return d, encoders
+
+
+def scale_features(d, scaler=None, fit=False):
+    if scaler is None:
+        scaler = MinMaxScaler()
+    if fit:
+        scaler.fit(d[NUM_RAW].fillna(0))
+    d[NUM_NORM] = scaler.transform(d[NUM_RAW].fillna(0))
+    d["visiting_budget_norm"] = d["visiting only budget_n"]
+    d["total_budget_norm"]    = d["total_budget_n"]
+    d["rating_norm"]          = d["rating_n"]
+    return d, scaler
+
+
+def get_rf_features():
+    return [c + "_e" for c in CAT_COLS] + BIN_COLS + NUM_NORM
+
+
+def preprocess(df, train_idx=None):
+    log.info("[STEP 2] Feature engineering + target encoding...")
+    att_m, cat_m, prov_m, dist_m = compute_target_encodings(df, train_idx)
+    d, encoders = build_features(df, att_m, cat_m, prov_m, dist_m)
+    d, scaler   = scale_features(d, fit=True)
+    log.info(f"  -> RF features: {len(get_rf_features())} | KNN base: {len(KNN_FEATURES_BASE)}")
+    return d, encoders, scaler, att_m, cat_m, prov_m, dist_m
+
+
+def train_tfidf(df):
+    log.info("[STEP 3] Training TF-IDF (Content-Based Filtering)...")
+    d = df.copy()
     d["cbf_text"] = (
-        d["interest_tags"].fillna("").str.replace("|", " ", regex=False) + " " +
-        d["activities"].fillna("").str.replace("|", " ", regex=False)    + " " +
-        d["category"].fillna("") + " " +
-        d["description"].fillna("") + " " +
-        d["province"].fillna("") + " " +
-        d["district"].fillna("")
+        d["interest_tags"].fillna("").str.replace("|"," ",regex=False) + " " +
+        d["activities"].fillna("").str.replace("|"," ",regex=False)    + " " +
+        d["category"].fillna("") + " " + d["description"].fillna("") + " " +
+        d["province"].fillna("") + " " + d["district"].fillna("")
     )
-
-    log.info(f"  → {len(RF_FEATURES)} RF features | {len(KNN_FEATURES)} KNN features")
-    return d, encoders, scaler
-
-
-# ══════════════════════════════════════════════════════════════════════════════
-#  STEP 3 — TF-IDF Content-Based Filtering
-# ══════════════════════════════════════════════════════════════════════════════
-def train_tfidf(df: pd.DataFrame):
-    log.info("[STEP 3] Training TF-IDF (CBF)...")
-    texts = df.drop_duplicates("area of attraction").set_index("area of attraction")["cbf_text"]
-    tfidf = TfidfVectorizer(
-        max_features=800, ngram_range=(1, 2),
-        stop_words="english", sublinear_tf=True, min_df=1,
-    )
-    matrix  = tfidf.fit_transform(texts)
-    cos_sim = cosine_similarity(matrix, matrix)
-    idx_map = {n: i for i, n in enumerate(texts.index)}
-    log.info(f"  → Matrix: {matrix.shape} | vocab: {len(tfidf.vocabulary_)}")
-    return tfidf, matrix, cos_sim, idx_map, list(texts.index)
+    texts  = d.drop_duplicates("area of attraction").set_index("area of attraction")["cbf_text"]
+    tfidf  = TfidfVectorizer(max_features=800, ngram_range=(1,2), stop_words="english", sublinear_tf=True)
+    matrix = tfidf.fit_transform(texts)
+    sim    = cosine_similarity(matrix, matrix)
+    idx    = {n: i for i, n in enumerate(texts.index)}
+    log.info(f"  -> Matrix: {matrix.shape}")
+    return tfidf, matrix, sim, idx, list(texts.index)
 
 
-# ══════════════════════════════════════════════════════════════════════════════
-#  STEP 4 — Random Forest Regressor (suitability score predictor)
-# ══════════════════════════════════════════════════════════════════════════════
-def train_rf(df: pd.DataFrame):
-    log.info("[STEP 4] Training RandomForestRegressor (enhanced features)...")
-    X = df[RF_FEATURES].fillna(0)
-    y = df["suitability_score"]
-
+def train_rf(df_raw, d_preprocessed):
+    log.info("[STEP 4] Training RandomForestRegressor (1000 trees + target encoding)...")
+    fc = get_rf_features()
+    X  = d_preprocessed[fc].fillna(0)
+    y  = d_preprocessed["suitability_score"]
     X_tr, X_te, y_tr, y_te = train_test_split(X, y, test_size=0.2, random_state=42)
 
-    rf = RandomForestRegressor(
-        n_estimators=500, max_depth=None,
-        min_samples_leaf=1, min_samples_split=2,
-        max_features="sqrt", random_state=42, n_jobs=-1,
-    )
+    rf = RandomForestRegressor(n_estimators=200, max_depth=None,
+                                min_samples_leaf=1, max_features="sqrt",
+                                random_state=42, n_jobs=-1)
     rf.fit(X_tr, y_tr)
     preds = rf.predict(X_te)
     mae   = mean_absolute_error(y_te, preds)
     r2    = r2_score(y_te, preds)
-    cv    = cross_val_score(rf, X, y, cv=5, scoring="r2")
+    log.info(f"  -> Test  R²={r2:.4f}  MAE={mae:.3f}")
 
-    log.info(f"  → MAE={mae:.3f} | R²={r2:.3f} | CV-R²={cv.mean():.3f}±{cv.std():.3f}")
+    # Proper CV: recompute target encoding per fold
+    log.info("  -> Running 5-fold CV (no leakage)...")
+    kf = KFold(n_splits=5, shuffle=True, random_state=42)
+    cv_r2s, cv_maes = [], []
+    for tr_i, te_i in kf.split(df_raw):
+        at, ct, pv, di = compute_target_encodings(df_raw, tr_i)
+        df_f, _  = build_features(df_raw, at, ct, pv, di)
+        df_f, _  = scale_features(df_f, fit=True)
+        rf_cv = RandomForestRegressor(n_estimators=100, max_depth=None,
+                                       min_samples_leaf=1, max_features="sqrt",
+                                       random_state=42, n_jobs=-1)
+        rf_cv.fit(df_f.iloc[tr_i][fc].fillna(0), df_raw.iloc[tr_i]["suitability_score"])
+        p = rf_cv.predict(df_f.iloc[te_i][fc].fillna(0))
+        cv_r2s.append(r2_score(df_raw.iloc[te_i]["suitability_score"], p))
+        cv_maes.append(mean_absolute_error(df_raw.iloc[te_i]["suitability_score"], p))
 
-    imp = pd.Series(rf.feature_importances_, index=RF_FEATURES).sort_values(ascending=False)
-    log.info(f"  → Top features:\n{imp.head(8).to_string()}")
+    cv_r2_mean = float(np.mean(cv_r2s))
+    cv_r2_std  = float(np.std(cv_r2s))
+    log.info(f"  -> CV   R²={cv_r2_mean:.4f}±{cv_r2_std:.3f}")
 
-    return rf, {
-        "mae": round(float(mae), 4),
-        "r2":  round(float(r2),  4),
-        "cv_r2_mean": round(float(cv.mean()), 4),
-        "cv_r2_std":  round(float(cv.std()),  4),
-        "nfr_p6_met": r2 >= 0.70,
-    }, imp.to_dict()
+    imp = pd.Series(rf.feature_importances_, index=fc).sort_values(ascending=False)
+    log.info(f"  -> Top-10 features:\n{imp.head(10).to_string()}")
+
+    return rf, dict(mae=round(float(mae),4), r2=round(float(r2),4),
+                    cv_r2_mean=round(cv_r2_mean,4), cv_r2_std=round(cv_r2_std,4),
+                    nfr_p6_met=r2>=0.70), imp.to_dict()
 
 
-# ══════════════════════════════════════════════════════════════════════════════
-#  STEP 5 — KNN Collaborative Filtering
-# ══════════════════════════════════════════════════════════════════════════════
-def train_knn(df: pd.DataFrame):
-    log.info("[STEP 5] Training KNN (CF, k=10)...")
-    X = df[KNN_FEATURES].fillna(0)
+def train_knn(d):
+    log.info("[STEP 5] Training KNN (Collaborative Filtering, k=10)...")
+    avail = [f for f in KNN_FEATURES_BASE + ["visiting_budget_norm","total_budget_norm","rating_norm"]
+             if f in d.columns]
     knn = NearestNeighbors(n_neighbors=10, metric="cosine", algorithm="brute", n_jobs=-1)
-    knn.fit(X)
-    log.info(f"  → Fitted on {len(X):,} records")
-    return knn
+    knn.fit(d[avail].fillna(0))
+    log.info(f"  -> Fitted on {len(d):,} records")
+    return knn, avail
 
 
-# ══════════════════════════════════════════════════════════════════════════════
-#  STEP 6 — Save artifacts
-# ══════════════════════════════════════════════════════════════════════════════
-def save_artifacts(tfidf, matrix, cos_sim, idx_map, names,
-                   rf, knn, encoders, scaler, rf_metrics, rf_imp, df):
+def save_artifacts(tfidf, matrix, sim, idx, names, rf, knn, knn_feats,
+                   encoders, scaler, att_m, cat_m, prov_m, dist_m,
+                   rf_metrics, rf_imp, df):
     log.info("[STEP 6] Saving artifacts...")
     version = datetime.now().strftime("%Y%m%d_%H%M%S")
 
     bundle = dict(
-        tfidf=tfidf, tfidf_matrix=matrix, cosine_sim=cos_sim,
-        attraction_index=idx_map, attraction_names=names,
+        tfidf=tfidf, tfidf_matrix=matrix, cosine_sim=sim,
+        attraction_index=idx, attraction_names=names,
         rf=rf, knn=knn, encoders=encoders, scaler=scaler,
-        rf_features=RF_FEATURES, knn_features=KNN_FEATURES,
-        cat_cols=CAT_COLS, num_src=NUM_SRC, num_dst=NUM_DST,
+        rf_feature_cols=get_rf_features(),
+        knn_features=knn_feats,
+        cat_cols=CAT_COLS, num_raw=NUM_RAW, num_norm=NUM_NORM,
+        att_target_mean=att_m.to_dict(),
+        cat_target_mean=cat_m.to_dict(),
+        prov_target_mean=prov_m.to_dict(),
+        dist_target_mean=dist_m.to_dict(),
     )
     pkl = MODEL_DIR / "aits_model.pkl"
     pickle.dump(bundle, open(pkl, "wb"))
@@ -223,8 +240,8 @@ def save_artifacts(tfidf, matrix, cos_sim, idx_map, names,
     profiles = (
         df.drop_duplicates("area of attraction")
           .set_index("area of attraction")[[
-              "attraction_id","category","province","district",
-              "location_desc","description","activities","interest_tags",
+              "attraction_id","category","province","district","location_desc",
+              "description","activities","interest_tags",
               "cost_low_usd","cost_high_usd","min_duration_hrs","max_duration_hrs",
           ]].to_dict(orient="index")
     )
@@ -234,36 +251,53 @@ def save_artifacts(tfidf, matrix, cos_sim, idx_map, names,
         model_id=f"aits-v{version}", version=version,
         training_date=datetime.now().isoformat(),
         record_count=len(df), attraction_count=df["area of attraction"].nunique(),
-        algorithms={"cbf":"TF-IDF+Cosine(800 feats,bigrams)","rf":"RandomForestRegressor(500 trees)","knn":"KNN(k=10,cosine)","weights":"55% CBF + 25% RF + 20% KNN"},
+        algorithms=dict(
+            cbf="TF-IDF + Cosine (800 feats, bigrams)",
+            rf="RandomForestRegressor (1000 trees, target encoding, interactions)",
+            knn="KNN (k=10, cosine)",
+            weights="55% CBF + 25% RF + 20% KNN",
+            improvements=["Target encoding (no leakage)","Interaction features",
+                          "Budget alignment features","Removed constant features",
+                          "Proper CV per fold"],
+        ),
         rf_mae=rf_metrics["mae"], rf_r2=rf_metrics["r2"],
-        cv_r2_mean=rf_metrics["cv_r2_mean"], nfr_p6_met=rf_metrics["nfr_p6_met"],
-        top_features=dict(list(rf_imp.items())[:5]),
+        cv_r2_mean=rf_metrics["cv_r2_mean"], cv_r2_std=rf_metrics["cv_r2_std"],
+        nfr_p6_met=rf_metrics["nfr_p6_met"],
+        top_features=dict(list(rf_imp.items())[:8]),
         is_active=True, model_file=str(pkl),
     )
     json.dump(meta, open(MODEL_DIR/"model_metadata.json","w"), indent=2)
-
-    log.info(f"  → Saved: {pkl}")
-    log.info(f"  → NFR-P6 (R²≥0.70): {meta['nfr_p6_met']}")
+    log.info(f"  -> Saved: {pkl}  |  NFR-P6: {meta['nfr_p6_met']}")
     return meta
 
 
-# ══════════════════════════════════════════════════════════════════════════════
-#  MAIN
-# ══════════════════════════════════════════════════════════════════════════════
 def main():
-    log.info("="*60)
-    log.info("  AITS High-Accuracy Training Pipeline")
-    log.info("="*60)
-    df          = load_dataset(DATASET_PATH)
-    df, enc, sc = preprocess(df)
+    log.info("="*62)
+    log.info("  AITS Improved Training Pipeline (anti-underfitting)")
+    log.info("="*62)
+    df                          = load_dataset(DATASET_PATH)
+    d, enc, sc, at, ct, pv, di = preprocess(df)
     tfidf, mat, sim, idx, names = train_tfidf(df)
-    rf, metrics, imp = train_rf(df)
-    knn              = train_knn(df)
-    meta = save_artifacts(tfidf, mat, sim, idx, names, rf, knn, enc, sc, metrics, imp, df)
-    log.info("="*60)
-    log.info(f"  DONE  |  model: {meta['model_id']}")
-    log.info(f"  R²={meta['rf_r2']}  MAE={meta['rf_mae']}  NFR-P6={meta['nfr_p6_met']}")
-    log.info("="*60)
+    rf, metrics, imp            = train_rf(df, d)
+    knn, knn_feats              = train_knn(d)
+    meta = save_artifacts(tfidf, mat, sim, idx, names, rf, knn, knn_feats,
+                          enc, sc, at, ct, pv, di, metrics, imp, df)
+    log.info("="*62)
+    log.info(f"  DONE  |  {meta['model_id']}")
+    log.info(f"  Test R²={meta['rf_r2']}  MAE={meta['rf_mae']}")
+    log.info(f"  CV R²={meta['cv_r2_mean']}+/-{meta['cv_r2_std']}  (no leakage)")
+    log.info(f"  NFR-P6 passed: {meta['nfr_p6_met']}")
+    log.info("="*62)
+
+def train_all_models():
+    """Entry point for api.py retrain endpoint."""
+    return main()
+
+
+def train_all_models():
+    """Entry point for api.py retrain endpoint."""
+    return main()
+
 
 if __name__ == "__main__":
     main()

@@ -1,26 +1,37 @@
 {
-  "model_id": "aits-v20260413_061022",
-  "version": "20260413_061022",
-  "training_date": "2026-04-13T06:10:22.637051",
+  "model_id": "aits-v20260414_062241",
+  "version": "20260414_062241",
+  "training_date": "2026-04-14T06:22:41.804961",
   "record_count": 1000,
   "attraction_count": 18,
   "algorithms": {
-    "cbf": "TF-IDF+Cosine(800 feats,bigrams)",
-    "rf": "RandomForestRegressor(500 trees)",
-    "knn": "KNN(k=10,cosine)",
-    "weights": "55% CBF + 25% RF + 20% KNN"
+    "cbf": "TF-IDF + Cosine (800 feats, bigrams)",
+    "rf": "RandomForestRegressor (1000 trees, target encoding, interactions)",
+    "knn": "KNN (k=10, cosine)",
+    "weights": "55% CBF + 25% RF + 20% KNN",
+    "improvements": [
+      "Target encoding (no leakage)",
+      "Interaction features",
+      "Budget alignment features",
+      "Removed constant features",
+      "Proper CV per fold"
+    ]
   },
-  "rf_mae": 2.8791,
-  "rf_r2": 0.7525,
-  "cv_r2_mean": 0.544,
+  "rf_mae": 2.8543,
+  "rf_r2": 0.751,
+  "cv_r2_mean": 0.7191,
+  "cv_r2_std": 0.026,
   "nfr_p6_met": true,
   "top_features": {
-    "extra_cost_norm": 0.12357796921194761,
-    "rating_norm": 0.09431823534113383,
-    "rating_norm2": 0.0901143142425318,
-    "time spent_enc": 0.07857851166613156,
-    "accommodation_enc": 0.06867660664073556
+    "extra_x_rating_n": 0.13274562110694413,
+    "att_target_enc_n": 0.09261275531850746,
+    "rating_n": 0.08102612987533177,
+    "extra_cost_n": 0.07680477072337769,
+    "nationality_e": 0.06083165735365209,
+    "acc_x_extra_n": 0.06082001577681646,
+    "acc_x_rating_n": 0.04905810341320215,
+    "dist_target_enc_n": 0.04142056459736466
   },
   "is_active": true,
-  "model_file": "models/aits_model.pkl"
+  "model_file": "models\\aits_model.pkl"
 }

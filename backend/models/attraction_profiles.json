@@ -250,35 +250,5 @@
     "cost_high_usd": 15,
     "min_duration_hrs": 1,
     "max_duration_hrs": 3
-  },
-  "attr_14e316b2c6f5": {
-    "attraction_id": "attr_14e316b2c6f5",
-    "name": "Nyungwe National Park",
-    "description": "Pristine rainforest",
-    "category": "Nature",
-    "province": "Southern",
-    "cost_low_usd": 75.0,
-    "cost_high_usd": 150.0,
-    "activities": [],
-    "interest_tags": [],
-    "location_desc": "",
-    "district": "",
-    "min_duration_hrs": 1,
-    "max_duration_hrs": 24
-  },
-  "attr_6a73314f1038": {
-    "attraction_id": "attr_6a73314f1038",
-    "name": "Test Attraction",
-    "description": null,
-    "category": "Nature",
-    "province": "Northern",
-    "cost_low_usd": 0.0,
-    "cost_high_usd": 0.0,
-    "activities": [],
-    "interest_tags": [],
-    "location_desc": "",
-    "district": "",
-    "min_duration_hrs": 1,
-    "max_duration_hrs": 24
   }
 }

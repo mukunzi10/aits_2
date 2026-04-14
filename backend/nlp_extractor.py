@@ -21,14 +21,13 @@ INTEREST_KW = {
     "nature":      ["nature","national park","park","trees","flowers","birds","wildlife reserve","wetland","volcanic","mountain"],
 }
 
-# Maps user keywords → attraction name fragments (must match keys in attraction_profiles.json)
 ATTRACTION_KW = {
     "volcanoes national park":  "Volcanoes National Park",
     "volcanoes":                "Volcanoes National Park",
     "volcano":                  "Volcanoes National Park",
-    "gorilla":                  "Volcanoes National Park",
-    "gorillas":                 "Volcanoes National Park",
     "gorilla trekking":         "Volcanoes National Park",
+    "gorillas":                 "Volcanoes National Park",
+    "gorilla":                  "Volcanoes National Park",
     "akagera":                  "Akagera National Park",
     "nyungwe":                  "Nyungwe National Park",
     "canopy walk":              "Canopy Walk Nyungwe",
@@ -42,7 +41,6 @@ ATTRACTION_KW = {
     "kings palace":             "King's Palace Museum",
     "nyanza":                   "King's Palace Museum",
     "inema":                    "Inema Arts Center",
-    "art":                      "Inema Arts Center",
     "bugesera":                 "Bugesera Ecotourism Site",
     "lake muhazi":              "Lake Muhazi",
     "muhazi":                   "Lake Muhazi",
@@ -50,9 +48,10 @@ ATTRACTION_KW = {
     "bulera":                   "Lake Bulera",
     "musanze caves":            "Musanze Caves",
     "musanze":                  "Musanze Caves",
+    "cave":                     "Musanze Caves",
+    "caves":                    "Musanze Caves",
     "buhanga":                  "Buhanga Eco Park",
     "rusumo":                   "Rusumo Falls",
-    "falls":                    "Rusumo Falls",
 }
 
 TRAVEL_KW = {
@@ -68,11 +67,21 @@ SEASON_KW = {
 
 ACC_KW  = ["hotel","lodge","camp","resort","stay","overnight","night","accommodation","sleep","room","hostel","airbnb"]
 BUDGET_PAT = [
-    r"\$\s*(\d+(?:\.\d+)?)\s*(?:to|-|–|and)\s*\$?\s*(\d+(?:\.\d+)?)",
-    r"(\d+(?:\.\d+)?)\s*(?:to|-|–|and)\s*(\d+(?:\.\d+)?)\s*(?:usd|dollars?|\$)",
-    r"(?:under|below|max|less than|up to|within)\s*\$?\s*(\d+(?:\.\d+)?)",
-    r"(?:budget|spend|cost|afford|willing to pay)[^\d]*(\d+(?:\.\d+)?)",
-    r"(\d{2,})\s*(?:usd|dollars?|\$)",
+    r"\$\s*(\d+(?:\.\d+)?)\s*(?:to|-|–|and)\s*\$?\s*(\d+(?:\.\d+)?)",   # $100-$200
+    r"(\d+(?:\.\d+)?)\s*(?:to|-|–|and)\s*(\d+(?:\.\d+)?)\s*(?:usd|dollars?|\$)",  # 100-200 usd
+    r"(?:under|below|max|less than|up to|within)\s*\$?\s*(\d+(?:\.\d+)?)",  # under $50
+    r"\$\s*(\d+(?:\.\d+)?)",                                               # $40
+    r"(\d{2,})\s*(?:usd|dollars?)",                                        # 40 usd
+    r"(?:budget|spend|cost|afford|willing to pay)\s+(?:of\s+)?\$?\s*(\d{2,}(?:\.\d+)?)",  # budget $40 (min 2 digits)
+]
+RWF_TO_USD = 1 / 1300.0  # approximate conversion rate
+
+PARTY_PAT = [
+    r"(\d+)\s*(?:people|persons?|travelers?|tourists?|of us|pax|guests?)",
+    r"(?:group of|party of|we are|there are)\s*(\d+)",
+    r"(?:solo|alone|by myself)",
+    r"(?:couple|two of us|2 of us)",
+    r"(?:family)",
 ]
 DUR_PAT   = [r"(\d+)\s*(?:day|days)", r"(\d+)\s*(?:night|nights)", r"(\d+)\s*(?:hr|hrs|hour|hours)"]
 DUR_WORDS = {"one":1,"two":2,"three":3,"four":4,"five":5,"six":6,"seven":7,"a day":1,"a week":7,"half day":1}
@@ -88,7 +97,6 @@ NAT_MAP   = {
 def extract_preferences(text: str) -> TouristPreference:
     t = text.lower().strip()
     bmin, bmax = _budget(t)
-    # Append matched attraction names to raw_text so TF-IDF picks them up
     boosted_text = text + " " + " ".join(_matched_attractions(t))
     return TouristPreference(
         budget_min    = bmin,
@@ -101,70 +109,27 @@ def extract_preferences(text: str) -> TouristPreference:
         visitor_type  = _visitor_type(t),
         nationality   = _nationality(t),
         raw_text      = boosted_text,
-    )
-
-
-def _matched_attractions(t: str) -> List[str]:
-    """Return attraction names that match keywords in the query (longest match first)."""
-    matched = []
-    seen = set()
-    # Sort by keyword length descending so "gorilla trekking" beats "gorilla"
-    for kw, name in sorted(ATTRACTION_KW.items(), key=lambda x: len(x[0]), reverse=True):
-        if kw in t and name not in seen:
-            matched.append(name)
-            seen.add(name)
-    return matched
-
-
-TRAVEL_KW = {
-    "car":     ["car","drive","driving","vehicle","road","taxi","moto"],
-    "boat":    ["boat","water","kayak","cruise","ferry","canoe","lake transport"],
-    "walking": ["walk","walking","hike","trek","foot","backpack","on foot"],
-}
-
-SEASON_KW = {
-    "dry":   ["dry","sunny","warm","hot","june","july","august","september","january","february","less rain","clear skies"],
-    "rainy": ["rainy","rain","wet","green","lush","april","may","october","november","monsoon"],
-}
-
-ACC_KW  = ["hotel","lodge","camp","resort","stay","overnight","night","accommodation","sleep","room","hostel","airbnb"]
-BUDGET_PAT = [
-    r"\$\s*(\d+(?:\.\d+)?)\s*(?:to|-|–|and)\s*\$?\s*(\d+(?:\.\d+)?)",
-    r"(\d+(?:\.\d+)?)\s*(?:to|-|–|and)\s*(\d+(?:\.\d+)?)\s*(?:usd|dollars?|\$)",
-    r"(?:under|below|max|less than|up to|within)\s*\$?\s*(\d+(?:\.\d+)?)",
-    r"(?:budget|spend|cost|afford|willing to pay)[^\d]*(\d+(?:\.\d+)?)",
-    r"(\d{2,})\s*(?:usd|dollars?|\$)",
-]
-DUR_PAT   = [r"(\d+)\s*(?:day|days)", r"(\d+)\s*(?:night|nights)", r"(\d+)\s*(?:hr|hrs|hour|hours)"]
-DUR_WORDS = {"one":1,"two":2,"three":3,"four":4,"five":5,"six":6,"seven":7,"a day":1,"a week":7,"half day":1}
-NAT_MAP   = {
-    "french":"France","french tourist":"France",
-    "american":"USA","us tourist":"USA","from america":"USA",
-    "german":"Germany","british":"UK","uk":"UK",
-    "kenyan":"Kenya","ugandan":"Uganda","tanzanian":"Tanzania","rwandan":"Rwanda",
-    "chinese":"China","indian":"India","dutch":"Netherlands","belgian":"Belgium",
-}
-
-
-def extract_preferences(text: str) -> TouristPreference:
-    t = text.lower().strip()
-    bmin, bmax = _budget(t)
-    return TouristPreference(
-        budget_min    = bmin,
-        budget_max    = bmax,
-        duration_days = _duration(t),
-        interests     = _interests(t),
-        accommodation = _accommodation(t),
-        travel_means  = _travel(t),
-        season        = _season(t),
-        visitor_type  = _visitor_type(t),
-        nationality   = _nationality(t),
-        raw_text      = text,
+        party_size    = _party_size(t),
     )
 
 
 def _budget(t):
-    for pat in BUDGET_PAT:
+    # RWF patterns first (FR2.2)
+    rwf_range = re.search(r"([\d,]+)\s*(?:to|-|–|and)\s*([\d,]+)\s*(?:rwf|frw|francs?)", t)
+    if rwf_range:
+        lo = float(rwf_range.group(1).replace(',','')) * RWF_TO_USD
+        hi = float(rwf_range.group(2).replace(',','')) * RWF_TO_USD
+        return round(min(lo,hi),1), round(max(lo,hi),1)
+    rwf_max = re.search(r"(?:under|below|max|up to|within)\s*([\d,]+)\s*(?:rwf|frw|francs?)", t)
+    if rwf_max:
+        v = float(rwf_max.group(1).replace(',','')) * RWF_TO_USD
+        return 0.0, round(v, 1)
+    rwf_single = re.search(r"(\d[\d,]{3,})\s*(?:rwf|frw|francs?)", t)
+    if rwf_single:
+        v = float(rwf_single.group(1).replace(',','')) * RWF_TO_USD
+        return 0.0, round(v, 1)
+    # USD patterns
+    for pat in BUDGET_PAT[:5]:
         m = re.search(pat, t)
         if m:
             nums = [float(g) for g in m.groups() if g]
@@ -173,8 +138,34 @@ def _budget(t):
             v = nums[0]
             if any(w in t for w in ["under","below","max","less","up to","within"]):
                 return 0.0, v
-            return max(0.0, v - 40), v + 60
+            # Single amount — treat as max budget, not a range
+            return 0.0, v
     return 0.0, 150.0
+
+
+def _party_size(t):
+    """FR2.2 — extract travel party size."""
+    if any(w in t for w in ["solo","alone","by myself","just me"]):
+        return 1
+    if any(w in t for w in ["couple","two of us","2 of us","honeymoon"]):
+        return 2
+    if "family" in t:
+        return 4
+    for pat in PARTY_PAT[:2]:
+        m = re.search(pat, t)
+        if m:
+            return max(1, int(m.group(1)))
+    return 1
+
+
+def _matched_attractions(t: str) -> List[str]:
+    """Return attraction names matching keywords in query (longest match first)."""
+    matched, seen = [], set()
+    for kw, name in sorted(ATTRACTION_KW.items(), key=lambda x: len(x[0]), reverse=True):
+        if kw in t and name not in seen:
+            matched.append(name)
+            seen.add(name)
+    return matched
 
 
 def _duration(t):

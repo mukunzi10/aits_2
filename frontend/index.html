@@ -155,6 +155,7 @@ body {
   border-radius: var(--r);
   font-size: 13.5px;
   line-height: 1.55;
+  word-break: break-word;
 }
 .msg.bot  .msg-bubble { background: var(--sand); color: var(--text); border-bottom-left-radius: 4px; }
 .msg.user .msg-bubble { background: var(--green-deep); color: var(--white); border-bottom-right-radius: 4px; margin-left: auto; }
@@ -233,6 +234,8 @@ body {
   transition: background .15s;
 }
 .send-btn:hover { background: var(--green-lite); }
+.send-btn:disabled { background: var(--green-deep); opacity: 1; cursor: not-allowed; }
+.chat-input:disabled { opacity: 1; background: var(--white); }
 .send-btn svg { width:16px; height:16px; fill:none; stroke:#fff; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
 
 /* ── Right: Results panel ───────────────────────────────────────────────── */
@@ -659,6 +662,7 @@ body {
     </div>
   </div>
   <div class="header-badge">AITS v1.0</div>
+  <div id="authBadge"></div>
 </header>
 
 <!-- Main layout -->
@@ -738,10 +742,42 @@ body {
 </div>
 
 <script>
-const API = 'http://localhost:5001';
+const API = 'http://localhost:5000';
 let currentSession = null;
 let currentRating  = 0;
 let currentResults = [];
+const GUEST_LIMIT  = 2;
+// Reset guest count if user is logged in
+const isLoggedIn   = !!localStorage.getItem('aits_token');
+let guestCount     = isLoggedIn ? 0 : parseInt(sessionStorage.getItem('guestCount') || '0');
+
+// Show auth badge in header
+(function() {
+  const badge = document.getElementById('authBadge');
+  if (isLoggedIn) {
+    const user = JSON.parse(localStorage.getItem('aits_user') || '{}');
+    badge.innerHTML = `<span style="font-size:12px;color:rgba(255,255,255,0.8);margin-right:8px">${user.full_name || 'User'}</span>
+      <button onclick="signOut()" style="font-size:11px;background:rgba(255,255,255,0.15);color:#fff;border:1px solid rgba(255,255,255,0.3);padding:4px 12px;border-radius:99px;cursor:pointer;font-family:inherit">Sign Out</button>`;
+  } else {
+    badge.innerHTML = `<a href="http://localhost:5000/user-login" style="font-size:11px;background:rgba(201,168,76,0.2);color:#C9A84C;border:1px solid rgba(201,168,76,0.35);padding:4px 12px;border-radius:99px;text-decoration:none">Sign In</a>`;
+  }
+})();
+
+function signOut() {
+  localStorage.removeItem('aits_token');
+  localStorage.removeItem('aits_user');
+  sessionStorage.setItem('guestCount', '0');
+  window.location.reload();
+}
+
+function showSignInWall() {
+  window.location.href = 'http://localhost:5000/user-login';
+}
+
+function resetGuest() {
+  guestCount = 0;
+  sessionStorage.setItem('guestCount', '0');
+}
 
 // ── Chat logic ────────────────────────────────────────────────────────────
 function autoResize(el) {
@@ -790,6 +826,17 @@ async function sendMessage() {
   const text  = input.value.trim();
   if (!text) return;
 
+  // Guest limit check — redirect to login after 2 searches
+  if (!isLoggedIn && guestCount >= GUEST_LIMIT) {
+    window.location.href = 'http://localhost:5000/user-login';
+    return;
+  }
+
+  if (!isLoggedIn) {
+    guestCount++;
+    sessionStorage.setItem('guestCount', guestCount);
+  }
+
   input.value = '';
   input.style.height = 'auto';
   addMsg('user', text);
@@ -809,7 +856,7 @@ async function sendMessage() {
     addBotReply(data);
   } catch (e) {
     hideTyping();
-    addMsg('bot', `Sorry, I couldn't connect to the recommendation engine. Please make sure the API is running on port 5000.<br><br><small style="color:#888">Error: ${e.message}</small>`);
+    addMsg('bot', `Sorry, I couldn't connect to the recommendation engine. Please make sure the API is running.<br><br><small style="color:#888">Error: ${e.message}</small>`);
   }
 }
 
@@ -820,8 +867,13 @@ function addBotReply(data) {
     return;
   }
   const top = results[0];
+  const remaining = GUEST_LIMIT - guestCount;
+  const limitNote = isLoggedIn ? ''
+    : remaining <= 0
+      ? `<br><br><small style="color:#C9A84C">⚠️ This was your last free search. <a href="http://localhost:5000/user-login" style="color:#0A2E1A;font-weight:500">Sign in</a> for unlimited access.</small>`
+      : `<br><br><small style="color:#888">${remaining} free search${remaining !== 1 ? 'es' : ''} remaining. <a href="http://localhost:5000/user-login" style="color:#0A2E1A">Sign in</a> for unlimited.</small>`;
   addMsg('bot',
-    `I found <strong>${results.length} great destinations</strong> for you! My top pick is <strong>${top.name}</strong> in ${top.province} — a ${top.category.toLowerCase()} attraction with a ${top.suitability_score}% suitability score.<br><br>Click any card on the right to explore details.`,
+    `I found <strong>${results.length} great destinations</strong> for you! My top pick is <strong>${top.name}</strong> in ${top.province} — a ${top.category.toLowerCase()} attraction with a ${top.suitability_score}% suitability score.<br><br>Click any card on the right to explore details.${limitNote}`,
     [{label:"Refine search", text:"I prefer something with a smaller budget"},{label:"More wildlife", text:"Show me more wildlife and nature options"},{label:"Budget options", text:"Show me free or low-cost attractions under $30"}]
   );
 }
