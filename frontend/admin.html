@@ -516,10 +516,21 @@ input:focus, textarea:focus, select:focus {
     </div>
 
     <div class="card">
+      <div class="card-title">Performance Metrics</div>
+      <table class="table" id="perfMetricsTable">
+        <thead><tr><th>Metric</th><th>Value</th></tr></thead>
+        <tbody id="perfMetrics"></tbody>
+      </table>
+    </div>
+
+    <div class="card">
       <div class="card-title">Dataset Versioning</div>
       <div class="form-group">
-        <label>Dataset File (JSON)</label>
-        <input type="file" id="datasetFile" accept=".json" />
+        <label>Dataset File <span style="font-size:11px;color:var(--text-soft)">(JSON, XLSX, or CSV)</span></label>
+        <input type="file" id="datasetFile" accept=".json,.xlsx,.xls,.csv" />
+        <div style="font-size:11px;color:var(--text-soft);margin-top:5px">
+          Required columns: <code>area of attraction, category, province, district, description, activities, interest_tags, cost_low_usd, cost_high_usd, min_duration_hrs, max_duration_hrs</code>
+        </div>
         <button class="btn btn-secondary" onclick="uploadDataset()" style="margin-top: 10px;">Upload Dataset Version</button>
       </div>
       <table class="table" id="versionsTable" style="margin-top: 16px;">
@@ -607,10 +618,27 @@ const API = 'http://localhost:5000';
 let token = localStorage.getItem('aits_token');
 let currentAttractionId = null;
 
+// Central fetch wrapper — auto-redirect on 401
+async function authFetch(url, options = {}) {
+  options.headers = options.headers || {};
+  options.headers['Authorization'] = `Bearer ${token}`;
+  const res = await fetch(url, options);
+  if (res.status === 401) {
+    showAlert('Session expired. Redirecting to login...', 'error');
+    setTimeout(() => {
+      localStorage.removeItem('aits_token');
+      localStorage.removeItem('aits_user');
+      window.location.href = 'http://localhost:5000/admin-login';
+    }, 1500);
+    throw new Error('Session expired');
+  }
+  return res;
+}
+
 // Initialize
 document.addEventListener('DOMContentLoaded', () => {
   if (!token) {
-    window.location.href = 'admin-login.html';
+    window.location.href = 'http://localhost:5000/admin-login';
     return;
   }
   
@@ -620,6 +648,7 @@ document.addEventListener('DOMContentLoaded', () => {
   loadVersions();
   loadAudit();
   loadUserInfo();
+  loadPerformance();
 });
 
 function loadUserInfo() {
@@ -636,9 +665,7 @@ function switchTab(tab) {
 
 async function loadAnalytics() {
   try {
-    const res = await fetch(`${API}/admin/analytics`, {
-      headers: { 'Authorization': `Bearer ${token}` }
-    });
+    const res = await authFetch(`${API}/admin/analytics`);
     if (!res.ok) throw new Error('Failed to load analytics');
     
     const data = await res.json();
@@ -660,11 +687,11 @@ async function loadAnalytics() {
         <td>${f.session_id}</td>
         <td>${'⭐'.repeat(f.rating)}</td>
         <td>${f.comment || '-'}</td>
-        <td>${new Date(f.submitted).toLocaleDateString()}</td>
+        <td>${f.submitted ? new Date(f.submitted).toLocaleDateString() : '-'}</td>
       </tr>`)
       .join('');
   } catch (e) {
-    showAlert('Failed to load analytics: ' + e.message, 'error');
+    showAlert('Analytics error: ' + e.message + ' — check your token or server', 'error');
   }
 }
 
@@ -709,9 +736,7 @@ async function loadMetadata() {
 
 async function loadVersions() {
   try {
-    const res = await fetch(`${API}/admin/dataset/versions`, {
-      headers: { 'Authorization': `Bearer ${token}` }
-    });
+    const res = await authFetch(`${API}/admin/dataset/versions`);
     if (!res.ok) return;
     
     const data = await res.json();
@@ -735,9 +760,7 @@ async function loadVersions() {
 
 async function loadAudit() {
   try {
-    const res = await fetch(`${API}/admin/audit`, {
-      headers: { 'Authorization': `Bearer ${token}` }
-    });
+    const res = await authFetch(`${API}/admin/audit`);
     const data = await res.json();
     
     const tbody = document.querySelector('#auditTable tbody');
@@ -787,12 +810,9 @@ async function saveAttraction(e) {
       ? `${API}/admin/attractions/${currentAttractionId}`
       : `${API}/admin/attractions`;
     
-    const res = await fetch(url, {
+    const res = await authFetch(url, {
       method: currentAttractionId ? 'PUT' : 'POST',
-      headers: {
-        'Authorization': `Bearer ${token}`,
-        'Content-Type': 'application/json'
-      },
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(data)
     });
     
@@ -806,14 +826,32 @@ async function saveAttraction(e) {
   }
 }
 
+
+async function editAttraction(id) {
+  try {
+    const res = await authFetch(`${API}/admin/attractions/${id}`);
+    if (!res.ok) throw new Error('Failed to load attraction');
+    const data = await res.json();
+    const a = data.attraction;
+    currentAttractionId = id;
+    document.getElementById('modalTitle').textContent   = 'Edit Attraction';
+    document.getElementById('attractionName').value     = a.name || '';
+    document.getElementById('attractionDesc').value     = a.description || '';
+    document.getElementById('attractionCat').value      = a.category || '';
+    document.getElementById('attractionProvince').value = a.province || '';
+    document.getElementById('attractionCostLow').value  = a.cost_low_usd || '';
+    document.getElementById('attractionCostHigh').value = a.cost_high_usd || '';
+    document.getElementById('attractionModal').classList.add('open');
+  } catch (e) {
+    showAlert('Error loading attraction: ' + e.message, 'error');
+  }
+}
+
 async function deleteAttraction(id) {
   if (!confirm('Delete this attraction?')) return;
   
   try {
-    const res = await fetch(`${API}/admin/attractions/${id}`, {
-      method: 'DELETE',
-      headers: { 'Authorization': `Bearer ${token}` }
-    });
+    const res = await authFetch(`${API}/admin/attractions/${id}`, { method: 'DELETE' });
     
     if (!res.ok) throw new Error('Failed to delete');
     
@@ -832,15 +870,13 @@ async function retrainModel() {
   btn.innerHTML = '<span class="loading"></span> Retraining...';
   
   try {
-    const res = await fetch(`${API}/admin/model/retrain`, {
-      method: 'POST',
-      headers: { 'Authorization': `Bearer ${token}` }
-    });
+    const res = await authFetch(`${API}/admin/model/retrain`, { method: 'POST' });
     
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || 'Retraining failed');
     
-    showAlert('Model retraining completed! R² = ' + data.result.r2_score, 'success');
+    const r2 = data.result && data.result.rf_r2 !== undefined ? data.result.rf_r2 : (data.result || '');
+    showAlert('Model retraining completed! R² = ' + r2, 'success');
     loadMetadata();
   } catch (e) {
     showAlert('Error: ' + e.message, 'error');
@@ -856,20 +892,27 @@ async function uploadDataset() {
     showAlert('Please select a file', 'error');
     return;
   }
-  
+
+  const ext = file.name.split('.').pop().toUpperCase();
+  const allowed = ['JSON', 'XLSX', 'XLS', 'CSV'];
+  if (!allowed.includes(ext)) {
+    showAlert('Unsupported file type. Use JSON, XLSX, or CSV.', 'error');
+    return;
+  }
+
   const formData = new FormData();
   formData.append('file', file);
-  
+
   try {
-    const res = await fetch(`${API}/admin/dataset/upload`, {
+    const res = await authFetch(`${API}/admin/dataset/upload`, {
       method: 'POST',
-      headers: { 'Authorization': `Bearer ${token}` },
       body: formData
     });
-    
-    if (!res.ok) throw new Error('Upload failed');
-    
-    showAlert('Dataset version uploaded!', 'success');
+
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Upload failed');
+
+    showAlert(`${ext} dataset uploaded! ${data.record_count} attractions validated.`, 'success');
     document.getElementById('datasetFile').value = '';
     loadVersions();
   } catch (e) {
@@ -879,10 +922,7 @@ async function uploadDataset() {
 
 async function activateVersion(versionId) {
   try {
-    const res = await fetch(`${API}/admin/dataset/activate/${versionId}`, {
-      method: 'POST',
-      headers: { 'Authorization': `Bearer ${token}` }
-    });
+    const res = await authFetch(`${API}/admin/dataset/activate/${versionId}`, { method: 'POST' });
     
     if (!res.ok) throw new Error('Activation failed');
     
@@ -895,9 +935,7 @@ async function activateVersion(versionId) {
 
 async function exportReport() {
   try {
-    const res = await fetch(`${API}/admin/analytics/export`, {
-      headers: { 'Authorization': `Bearer ${token}` }
-    });
+    const res = await authFetch(`${API}/admin/analytics/export`);
     
     if (!res.ok) throw new Error('Export failed');
     
@@ -912,6 +950,24 @@ async function exportReport() {
   }
 }
 
+
+async function loadPerformance() {
+  try {
+    const res = await authFetch(`${API}/admin/performance`);
+    if (!res.ok) return;
+    const d = await res.json();
+    const el = document.getElementById('perfMetrics');
+    if (!el) return;
+    el.innerHTML = `
+      <tr><td>Recommendation Latency</td><td>${d.recommendation_latency_ms} ms ${d.nfr_p2_met ? '✅' : '⚠️'}</td></tr>
+      <tr><td>Model R²</td><td>${d.model_r2} ${d.nfr_p6_met ? '✅' : '⚠️'}</td></tr>
+      <tr><td>Model MAE</td><td>${d.model_mae}</td></tr>
+      <tr><td>Total Sessions</td><td>${d.total_sessions}</td></tr>
+      <tr><td>Avg Rating</td><td>${d.avg_rating} ⭐</td></tr>
+    `;
+  } catch (e) { console.log('Performance metrics unavailable'); }
+}
+
 function showAlert(msg, type) {
   const box = document.getElementById('alertBox');
   box.textContent = msg;
@@ -922,7 +978,7 @@ function showAlert(msg, type) {
 function logout() {
   localStorage.removeItem('aits_token');
   localStorage.removeItem('aits_user');
-  window.location.href = 'admin-login.html';
+  window.location.href = 'http://localhost:5000/admin-login';
 }
 </script>
 

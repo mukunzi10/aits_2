@@ -7,107 +7,102 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
 <style>
-* { box-sizing: border-box; margin: 0; padding: 0; }
-body {
-  font-family: 'DM Sans', sans-serif;
-  background: #F7F3EE;
-  min-height: 100vh;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: 24px;
-}
-.card {
-  background: #fff;
-  border-radius: 16px;
-  padding: 36px 32px;
-  width: 100%;
-  max-width: 400px;
-  box-shadow: 0 4px 24px rgba(0,0,0,0.08);
-}
-.logo { text-align: center; margin-bottom: 24px; }
-.logo-icon {
-  width: 52px; height: 52px;
-  background: #0A2E1A;
-  border-radius: 12px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 24px;
-  margin-bottom: 10px;
-}
-.logo h1 { font-family: 'Playfair Display', serif; font-size: 22px; color: #0A2E1A; }
-.logo p  { font-size: 13px; color: #767676; margin-top: 4px; }
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'DM Sans',sans-serif;background:#F7F3EE;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;}
+.card{background:#fff;border-radius:16px;padding:36px 32px;width:100%;max-width:420px;box-shadow:0 4px 24px rgba(0,0,0,0.08);}
+.logo{text-align:center;margin-bottom:20px;}
+.logo-icon{width:52px;height:52px;background:#0A2E1A;border-radius:12px;display:inline-flex;align-items:center;justify-content:center;font-size:24px;margin-bottom:10px;}
+.logo h1{font-family:'Playfair Display',serif;font-size:22px;color:#0A2E1A;}
+.logo p{font-size:13px;color:#767676;margin-top:4px;}
 
-/* Tabs */
-.tabs { display: flex; border-bottom: 2px solid #E0D8CE; margin-bottom: 24px; }
-.tab {
-  flex: 1; text-align: center; padding: 10px;
-  font-size: 14px; font-weight: 500; color: #767676;
-  cursor: pointer; border-bottom: 2px solid transparent;
-  margin-bottom: -2px; transition: all .15s;
-}
-.tab.active { color: #0A2E1A; border-bottom-color: #0A2E1A; }
+/* Main tabs */
+.main-tabs{display:flex;border-bottom:2px solid #E0D8CE;margin-bottom:24px;}
+.main-tab{flex:1;text-align:center;padding:10px;font-size:14px;font-weight:500;color:#767676;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-2px;transition:all .15s;}
+.main-tab.active{color:#0A2E1A;border-bottom-color:#0A2E1A;}
 
-.form-group { margin-bottom: 14px; }
-label { display: block; font-size: 13px; font-weight: 500; color: #1A1A1A; margin-bottom: 5px; }
-input {
-  width: 100%; padding: 10px 14px;
-  border: 1px solid #E0D8CE; border-radius: 8px;
-  font-size: 14px; font-family: 'DM Sans', sans-serif;
-  outline: none; transition: border-color .15s;
-}
-input:focus { border-color: #2D8653; }
-.btn {
-  width: 100%; padding: 12px;
-  background: #0A2E1A; color: #fff;
-  border: none; border-radius: 8px;
-  font-size: 14px; font-weight: 500;
-  font-family: 'DM Sans', sans-serif;
-  cursor: pointer; margin-top: 6px;
-  transition: background .15s;
-}
-.btn:hover { background: #1B5E35; }
-.btn:disabled { background: #aaa; cursor: not-allowed; }
-.error {
-  background: #fff0f0; color: #c0392b;
-  border: 1px solid #f5c6cb; border-radius: 8px;
-  padding: 10px 14px; font-size: 13px;
-  margin-bottom: 14px; display: none;
-}
-.success {
-  background: #f0fff4; color: #1B5E35;
-  border: 1px solid #b2dfdb; border-radius: 8px;
-  padding: 10px 14px; font-size: 13px;
-  margin-bottom: 14px; display: none;
-}
-.back-link {
-  display: block; text-align: center;
-  font-size: 13px; color: #767676;
-  margin-top: 20px; text-decoration: none;
-}
-.back-link:hover { color: #0A2E1A; }
+/* Alert */
+.alert{padding:10px 14px;border-radius:8px;font-size:13px;margin-bottom:14px;display:none;}
+.alert.error{background:#fff0f0;color:#c0392b;border:1px solid #f5c6cb;display:block;}
+.alert.success{background:#f0fff4;color:#1B5E35;border:1px solid #b2dfdb;display:block;}
+
+/* Login form */
+.form-group{margin-bottom:14px;}
+label{display:block;font-size:13px;font-weight:500;color:#1A1A1A;margin-bottom:5px;}
+input[type=email],input[type=password],input[type=text]{width:100%;padding:10px 14px;border:1px solid #E0D8CE;border-radius:8px;font-size:14px;font-family:'DM Sans',sans-serif;outline:none;transition:border-color .15s;}
+input:focus{border-color:#2D8653;}
+.btn-login{width:100%;padding:12px;background:#0A2E1A;color:#fff;border:none;border-radius:8px;font-size:14px;font-weight:500;font-family:'DM Sans',sans-serif;cursor:pointer;margin-top:6px;transition:background .15s;}
+.btn-login:hover{background:#1B5E35;}
+.btn-login:disabled{background:#aaa;cursor:not-allowed;}
+.back-link{display:block;text-align:center;font-size:13px;color:#767676;margin-top:20px;text-decoration:none;}
+.back-link:hover{color:#0A2E1A;}
+
+/* ── Registration stepper ── */
+.reg-panel{display:none;}
+.reg-panel.active{display:block;}
+
+/* Stepper */
+.stepper{display:flex;align-items:flex-start;margin-bottom:28px;}
+.step-item{display:flex;flex-direction:column;align-items:center;flex:1;position:relative;}
+.step-item:not(:last-child)::after{content:'';position:absolute;top:19px;left:60%;width:80%;height:2px;background:#e0e0e0;z-index:0;}
+.step-item.active:not(:last-child)::after,.step-item.done:not(:last-child)::after{background:#0A2E1A;}
+.step-circle{width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:600;z-index:1;position:relative;border:2px solid #E0D8CE;background:#fff;color:#999;}
+.step-item.active .step-circle{background:#0A2E1A;border-color:#0A2E1A;color:#fff;}
+.step-item.done .step-circle{background:#2D8653;border-color:#2D8653;color:#fff;}
+.step-label{font-size:11px;margin-top:5px;color:#999;font-weight:500;text-align:center;}
+.step-item.active .step-label{color:#0A2E1A;font-weight:600;}
+.step-item.done .step-label{color:#2D8653;}
+
+/* Reg form inputs */
+.reg-label{display:block;font-size:13px;font-weight:600;color:#1A1A1A;margin-bottom:6px;}
+.reg-input{width:100%;padding:11px 14px;border:1.5px solid #E0D8CE;border-radius:10px;font-size:14px;font-family:'DM Sans',sans-serif;outline:none;background:#F7F3EE;transition:border-color .15s,background .15s;color:#111;}
+.reg-input:focus{border-color:#2D8653;background:#fff;}
+.reg-input.err{border-color:#ef4444;}
+.err-msg{font-size:12px;color:#ef4444;margin-top:3px;display:none;}
+.err-msg.show{display:block;}
+
+/* Password strength */
+.pwd-bar-wrap{margin-top:5px;height:4px;border-radius:2px;background:#E0D8CE;overflow:hidden;}
+.pwd-bar{height:100%;border-radius:2px;transition:width .3s,background .3s;width:0;}
+.pwd-hint{font-size:11px;color:#767676;margin-top:3px;}
+
+/* Visitor cards */
+.visitor-cards{display:flex;flex-direction:column;gap:10px;}
+.visitor-card{padding:13px 15px;border:2px solid #E0D8CE;border-radius:12px;cursor:pointer;transition:all .15s;display:flex;align-items:center;gap:12px;}
+.visitor-card:hover{border-color:#2D8653;background:#E8F5EC;}
+.visitor-card.selected{border-color:#0A2E1A;background:#E8F5EC;}
+.visitor-card-icon{font-size:22px;flex-shrink:0;}
+.visitor-card-title{font-size:14px;font-weight:600;color:#111;}
+.visitor-card-desc{font-size:12px;color:#666;margin-top:1px;}
+.visitor-card-budget{font-size:11px;color:#2D8653;font-weight:500;margin-top:2px;}
+
+/* Reg buttons */
+.btn-continue{width:100%;padding:13px;background:#0A2E1A;color:#fff;border:none;border-radius:10px;font-size:14px;font-weight:600;cursor:pointer;font-family:'DM Sans',sans-serif;transition:background .15s;margin-top:8px;}
+.btn-continue:hover{background:#1B5E35;}
+.btn-continue:disabled{background:#aaa;cursor:not-allowed;}
+.btn-back-reg{width:100%;padding:11px;background:transparent;color:#767676;border:1.5px solid #E0D8CE;border-radius:10px;font-size:13px;font-weight:500;cursor:pointer;font-family:'DM Sans',sans-serif;transition:all .15s;margin-top:8px;}
+.btn-back-reg:hover{border-color:#2D8653;color:#0A2E1A;}
+.signin-note{text-align:center;margin-top:16px;font-size:13px;color:#767676;}
+.signin-note a{color:#0A2E1A;text-decoration:none;font-weight:500;}
 </style>
 </head>
 <body>
 <div class="card">
   <div class="logo">
-    <div class="logo-icon">🦍</div>
+    <div class="logo-icon">&#x1F98D;</div>
     <h1>Rwanda Travel AI</h1>
-    <p>Sign in for unlimited recommendations</p>
+    <p>Your personalised travel companion</p>
   </div>
 
-  <div class="tabs">
-    <div class="tab active" id="tab-login" onclick="switchTab('login')">Sign In</div>
-    <div class="tab" id="tab-register" onclick="switchTab('register')">Create Account</div>
+  <!-- Main tabs -->
+  <div class="main-tabs">
+    <div class="main-tab active" id="tab-login" onclick="switchMainTab('login')">Sign In</div>
+    <div class="main-tab" id="tab-register" onclick="switchMainTab('register')">Create Account</div>
   </div>
 
-  <div id="errorMsg" class="error"></div>
-  <div id="successMsg" class="success"></div>
+  <div id="alertBox" class="alert"></div>
 
-  <!-- Login form -->
-  <form id="loginForm" onsubmit="handleLogin(event)">
+  <!-- ── LOGIN PANEL ── -->
+  <div id="loginPanel">
     <div class="form-group">
       <label>Email</label>
       <input type="email" id="loginEmail" placeholder="you@example.com" required autocomplete="email">
@@ -116,107 +111,228 @@ input:focus { border-color: #2D8653; }
       <label>Password</label>
       <input type="password" id="loginPassword" placeholder="••••••••" required autocomplete="current-password">
     </div>
-    <button class="btn" type="submit" id="loginBtn">Sign In</button>
-  </form>
+    <button class="btn-login" id="loginBtn" onclick="handleLogin()">Sign In</button>
+    <a class="back-link" href="http://localhost:5000/">&#8592; Back to Travel AI</a>
+  </div>
 
-  <!-- Register form -->
-  <form id="registerForm" style="display:none" onsubmit="handleRegister(event)">
-    <div class="form-group">
-      <label>Full Name</label>
-      <input type="text" id="regName" placeholder="Your name" required>
-    </div>
-    <div class="form-group">
-      <label>Email</label>
-      <input type="email" id="regEmail" placeholder="you@example.com" required autocomplete="email">
-    </div>
-    <div class="form-group">
-      <label>Password</label>
-      <input type="password" id="regPassword" placeholder="Min. 6 characters" required autocomplete="new-password">
-    </div>
-    <button class="btn" type="submit" id="registerBtn">Create Account</button>
-  </form>
+  <!-- ── REGISTER PANEL ── -->
+  <div id="registerPanel" style="display:none">
 
-  <a class="back-link" href="http://localhost:5000/">← Back to Travel AI</a>
+    <!-- Stepper -->
+    <div class="stepper">
+      <div class="step-item active" id="rs1"><div class="step-circle">1</div><div class="step-label">Your Info</div></div>
+      <div class="step-item" id="rs2"><div class="step-circle">2</div><div class="step-label">Password</div></div>
+      <div class="step-item" id="rs3"><div class="step-circle">3</div><div class="step-label">Visitor Type</div></div>
+    </div>
+
+    <!-- Step 1 -->
+    <div id="rstep1">
+      <div class="form-group">
+        <label class="reg-label">Full name</label>
+        <input class="reg-input" id="rName" type="text" placeholder="Your full name" autocomplete="name">
+        <div class="err-msg" id="rNameErr">Please enter your full name</div>
+      </div>
+      <div class="form-group">
+        <label class="reg-label">Email address</label>
+        <input class="reg-input" id="rEmail" type="email" placeholder="you@example.com" autocomplete="email">
+        <div class="err-msg" id="rEmailErr">Please enter a valid email</div>
+      </div>
+      <button class="btn-continue" onclick="rGoStep2()">Continue &#8594;</button>
+      <div class="signin-note">Already have an account? <a href="#" onclick="switchMainTab('login');return false;">Sign in</a></div>
+    </div>
+
+    <!-- Step 2 -->
+    <div id="rstep2" style="display:none">
+      <div class="form-group">
+        <label class="reg-label">Create password</label>
+        <input class="reg-input" id="rPassword" type="password" placeholder="Min. 6 characters" autocomplete="new-password" oninput="rCheckPwd(this.value)">
+        <div class="pwd-bar-wrap"><div class="pwd-bar" id="rPwdBar"></div></div>
+        <div class="pwd-hint" id="rPwdHint">Use at least 6 characters</div>
+        <div class="err-msg" id="rPwdErr">Password must be at least 6 characters</div>
+      </div>
+      <div class="form-group">
+        <label class="reg-label">Confirm password</label>
+        <input class="reg-input" id="rConfirm" type="password" placeholder="Repeat your password" autocomplete="new-password">
+        <div class="err-msg" id="rConfirmErr">Passwords do not match</div>
+      </div>
+      <button class="btn-continue" onclick="rGoStep3()">Continue &#8594;</button>
+      <button class="btn-back-reg" onclick="rGoBack(1)">&#8592; Back</button>
+    </div>
+
+    <!-- Step 3 -->
+    <div id="rstep3" style="display:none">
+      <div class="form-group">
+        <label class="reg-label">What type of traveller are you?</label>
+        <div class="visitor-cards">
+          <div class="visitor-card" id="rcard-domestic" onclick="rSelectVisitor('domestic')">
+            <div class="visitor-card-icon">&#x1F1F7;&#x1F1FC;</div>
+            <div>
+              <div class="visitor-card-title">Local Traveller</div>
+              <div class="visitor-card-desc">Rwanda resident exploring your country</div>
+              <div class="visitor-card-budget">Typical budget: $10 - $75 USD</div>
+            </div>
+          </div>
+          <div class="visitor-card" id="rcard-regional" onclick="rSelectVisitor('regional')">
+            <div class="visitor-card-icon">&#x1F30D;</div>
+            <div>
+              <div class="visitor-card-title">East Africa</div>
+              <div class="visitor-card-desc">Kenya, Uganda, Tanzania, Burundi, DRC</div>
+              <div class="visitor-card-budget">Typical budget: $20 - $100 USD</div>
+            </div>
+          </div>
+          <div class="visitor-card" id="rcard-international" onclick="rSelectVisitor('international')">
+            <div class="visitor-card-icon">&#x2708;&#xFE0F;</div>
+            <div>
+              <div class="visitor-card-title">International</div>
+              <div class="visitor-card-desc">Visitor from outside East Africa</div>
+              <div class="visitor-card-budget">Typical budget: $30 - $200+ USD</div>
+            </div>
+          </div>
+        </div>
+        <div class="err-msg" id="rVisitorErr">Please select your traveller type</div>
+      </div>
+      <button class="btn-continue" id="rCreateBtn" onclick="rCreateAccount()">Create Account</button>
+      <button class="btn-back-reg" onclick="rGoBack(2)">&#8592; Back</button>
+    </div>
+
+  </div><!-- end registerPanel -->
 </div>
 
 <script>
 const API = 'http://localhost:5000';
+if (localStorage.getItem('aits_token')) { window.location.href = 'http://localhost:5000/'; }
 
-function switchTab(tab) {
-  document.getElementById('loginForm').style.display    = tab === 'login'    ? '' : 'none';
-  document.getElementById('registerForm').style.display = tab === 'register' ? '' : 'none';
+// ── Main tab switch ──────────────────────────────────────────────────────
+function switchMainTab(tab) {
+  document.getElementById('loginPanel').style.display    = tab === 'login'    ? 'block' : 'none';
+  document.getElementById('registerPanel').style.display = tab === 'register' ? 'block' : 'none';
   document.getElementById('tab-login').classList.toggle('active',    tab === 'login');
   document.getElementById('tab-register').classList.toggle('active', tab === 'register');
-  hideMessages();
+  clearAlert();
 }
 
-function showError(msg) {
-  const el = document.getElementById('errorMsg');
-  el.textContent = msg; el.style.display = 'block';
-  document.getElementById('successMsg').style.display = 'none';
+function showAlert(msg, type) {
+  var el = document.getElementById('alertBox');
+  el.textContent = msg; el.className = 'alert ' + type;
 }
-function showSuccess(msg) {
-  const el = document.getElementById('successMsg');
-  el.textContent = msg; el.style.display = 'block';
-  document.getElementById('errorMsg').style.display = 'none';
-}
-function hideMessages() {
-  document.getElementById('errorMsg').style.display = 'none';
-  document.getElementById('successMsg').style.display = 'none';
+function clearAlert() {
+  document.getElementById('alertBox').className = 'alert';
 }
 
-function saveAndRedirect(data) {
-  localStorage.setItem('aits_token', data.access_token);
-  localStorage.setItem('aits_user', JSON.stringify(data.user));
-  sessionStorage.setItem('guestCount', '0');
-  window.location.href = 'http://localhost:5000/';
-}
-
-async function handleLogin(e) {
-  e.preventDefault();
-  const btn = document.getElementById('loginBtn');
-  btn.disabled = true; btn.textContent = 'Signing in…';
-  hideMessages();
-
+// ── Login ────────────────────────────────────────────────────────────────
+async function handleLogin() {
+  var email = document.getElementById('loginEmail').value.trim();
+  var pwd   = document.getElementById('loginPassword').value;
+  var btn   = document.getElementById('loginBtn');
+  if (!email || !pwd) { showAlert('Please enter email and password', 'error'); return; }
+  btn.disabled = true; btn.textContent = 'Signing in...'; clearAlert();
   try {
-    const res  = await fetch(`${API}/user/login`, {
-      method: 'POST',
-      headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({
-        email:    document.getElementById('loginEmail').value.trim(),
-        password: document.getElementById('loginPassword').value,
-      }),
+    var res  = await fetch(API + '/user/login', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({email: email, password: pwd})
     });
-    const data = await res.json();
-    if (!res.ok) { showError(data.error || 'Invalid credentials'); }
-    else { saveAndRedirect(data); return; }
-  } catch { showError('Could not connect to server.'); }
-
-  btn.disabled = false; btn.textContent = 'Sign In';
+    var data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Invalid credentials');
+    localStorage.setItem('aits_token', data.access_token);
+    localStorage.setItem('aits_user', JSON.stringify(data.user));
+    sessionStorage.setItem('guestCount', '0');
+    window.location.href = 'http://localhost:5000/';
+  } catch(e) {
+    showAlert('Error: ' + e.message, 'error');
+    btn.disabled = false; btn.textContent = 'Sign In';
+  }
 }
 
-async function handleRegister(e) {
-  e.preventDefault();
-  const btn = document.getElementById('registerBtn');
-  btn.disabled = true; btn.textContent = 'Creating account…';
-  hideMessages();
+// ── Registration stepper ─────────────────────────────────────────────────
+var rData = {};
+var rSelectedVisitor = null;
 
+function rSetStep(n) {
+  [1,2,3].forEach(function(i) {
+    document.getElementById('rstep'+i).style.display = i===n ? 'block' : 'none';
+    var s = document.getElementById('rs'+i);
+    s.className = 'step-item' + (i < n ? ' done' : i === n ? ' active' : '');
+  });
+  clearAlert();
+}
+
+function rGoStep2() {
+  var name  = document.getElementById('rName').value.trim();
+  var email = document.getElementById('rEmail').value.trim();
+  var ok = true;
+  if (!name) { document.getElementById('rNameErr').classList.add('show'); document.getElementById('rName').classList.add('err'); ok=false; }
+  else { document.getElementById('rNameErr').classList.remove('show'); document.getElementById('rName').classList.remove('err'); }
+  if (!email || !email.includes('@')) { document.getElementById('rEmailErr').classList.add('show'); document.getElementById('rEmail').classList.add('err'); ok=false; }
+  else { document.getElementById('rEmailErr').classList.remove('show'); document.getElementById('rEmail').classList.remove('err'); }
+  if (!ok) return;
+  rData.name = name; rData.email = email;
+  rSetStep(2);
+}
+
+function rGoStep3() {
+  var pwd     = document.getElementById('rPassword').value;
+  var confirm = document.getElementById('rConfirm').value;
+  var ok = true;
+  if (pwd.length < 6) { document.getElementById('rPwdErr').classList.add('show'); document.getElementById('rPassword').classList.add('err'); ok=false; }
+  else { document.getElementById('rPwdErr').classList.remove('show'); document.getElementById('rPassword').classList.remove('err'); }
+  if (pwd !== confirm) { document.getElementById('rConfirmErr').classList.add('show'); document.getElementById('rConfirm').classList.add('err'); ok=false; }
+  else { document.getElementById('rConfirmErr').classList.remove('show'); document.getElementById('rConfirm').classList.remove('err'); }
+  if (!ok) return;
+  rData.password = pwd;
+  rSetStep(3);
+}
+
+function rGoBack(n) { rSetStep(n); }
+
+function rSelectVisitor(type) {
+  rSelectedVisitor = type;
+  ['domestic','regional','international'].forEach(function(t) {
+    document.getElementById('rcard-'+t).classList.toggle('selected', t===type);
+  });
+  document.getElementById('rVisitorErr').classList.remove('show');
+}
+
+function rCheckPwd(pwd) {
+  var bar = document.getElementById('rPwdBar');
+  var hint = document.getElementById('rPwdHint');
+  if (!pwd.length) { bar.style.width='0'; hint.textContent='Use at least 6 characters'; return; }
+  var score = 0;
+  if (pwd.length >= 6) score++;
+  if (pwd.length >= 10) score++;
+  if (/[A-Z]/.test(pwd)) score++;
+  if (/[0-9]/.test(pwd)) score++;
+  if (/[^A-Za-z0-9]/.test(pwd)) score++;
+  var colors = ['#ef4444','#f97316','#eab308','#22c55e','#16a34a'];
+  var labels = ['Too short','Weak','Fair','Good','Strong'];
+  bar.style.width = (score*20)+'%';
+  bar.style.background = colors[score-1] || '#ef4444';
+  hint.textContent = labels[score-1] || 'Too short';
+}
+
+async function rCreateAccount() {
+  if (!rSelectedVisitor) { document.getElementById('rVisitorErr').classList.add('show'); return; }
+  var btn = document.getElementById('rCreateBtn');
+  btn.disabled = true; btn.textContent = 'Creating account...';
   try {
-    const res  = await fetch(`${API}/user/register`, {
-      method: 'POST',
-      headers: {'Content-Type': 'application/json'},
+    var res = await fetch(API + '/user/register', {
+      method:'POST', headers:{'Content-Type':'application/json'},
       body: JSON.stringify({
-        full_name: document.getElementById('regName').value.trim(),
-        email:     document.getElementById('regEmail').value.trim(),
-        password:  document.getElementById('regPassword').value,
-      }),
+        full_name: rData.name, email: rData.email, password: rData.password,
+        visitor_type: rSelectedVisitor,
+        nationality: rSelectedVisitor==='domestic' ? 'Rwanda' : rSelectedVisitor==='regional' ? 'East Africa' : 'Other'
+      })
     });
-    const data = await res.json();
-    if (!res.ok) { showError(data.error || 'Registration failed'); }
-    else { saveAndRedirect(data); return; }
-  } catch { showError('Could not connect to server.'); }
-
-  btn.disabled = false; btn.textContent = 'Create Account';
+    var data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Registration failed');
+    localStorage.setItem('aits_token', data.access_token);
+    localStorage.setItem('aits_user', JSON.stringify(data.user));
+    sessionStorage.setItem('guestCount', '0');
+    showAlert('Account created! Redirecting...', 'success');
+    setTimeout(function() { window.location.href = 'http://localhost:5000/'; }, 1200);
+  } catch(e) {
+    showAlert('Error: ' + e.message, 'error');
+    btn.disabled = false; btn.textContent = 'Create Account';
+  }
 }
 </script>
 </body>

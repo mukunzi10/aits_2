@@ -168,7 +168,7 @@ input:focus {
 
   <div id="alertBox" class="alert"></div>
 
-  <form onsubmit="handleLogin(event)">
+  <form onsubmit="handleLogin(event)" id="loginForm">
     <div class="form-group">
       <label for="email">Email Address</label>
       <input type="email" id="email" required placeholder="admin@aits.rw" value="admin@aits.rw">
@@ -182,6 +182,27 @@ input:focus {
     <button type="submit" class="submit-btn" id="submitBtn">Sign In</button>
   </form>
 
+  <!-- MFA Code Entry Form -->
+  <form onsubmit="handleMFA(event)" id="mfaForm" style="display:none">
+    <div id="qrSetupArea" style="display:none;text-align:center;margin-bottom:16px;padding:16px;background:#F7F3EE;border-radius:12px;border:1px solid #C9A84C;">
+      <p style="font-size:13px;font-weight:600;color:#0A2E1A;margin-bottom:4px;">First-time MFA Setup Required</p>
+      <p style="font-size:12px;color:#4A4A4A;margin-bottom:12px;">Step 1: Scan with Google Authenticator or Authy</p>
+      <img id="qrImg" src="" style="max-width:180px;border-radius:8px;margin-bottom:8px;border:4px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,0.1);">
+      <p style="font-size:11px;color:#767676;margin-top:4px;">Or enter secret manually:</p>
+      <div id="secretDisplay" style="font-family:monospace;font-size:12px;background:#E8F5EC;padding:8px;border-radius:6px;letter-spacing:2px;word-break:break-all;color:#0A2E1A;margin-top:4px;"></div>
+    </div>
+    <div class="form-group">
+      <p id="mfaHint" style="font-size:13px;color:#4A4A4A;margin-bottom:10px;text-align:center;line-height:1.5;"></p>
+      <label id="mfaLabel">Authenticator Code</label>
+      <input type="text" id="mfaCode" maxlength="6" placeholder="000000" required
+        style="text-align:center;letter-spacing:8px;font-size:24px"
+        oninput="this.value=this.value.replace(/[^0-9]/g,'')">
+      <input type="hidden" id="mfaEmail">
+    </div>
+    <button type="submit" class="submit-btn" id="mfaBtn">Verify Code</button>
+    <button type="button" class="submit-btn" onclick="backToLogin()" style="background:transparent;color:#0A2E1A;border:1px solid #0A2E1A;margin-top:8px">Back to Login</button>
+  </form>
+
   <div class="footer">
     <p>Secure admin authentication required</p>
     <p style="margin-top: 8px; font-size: 11px; color: #999;">Test credentials: admin@aits.rw / admin123</p>
@@ -191,46 +212,101 @@ input:focus {
 <script>
 const API = 'http://localhost:5000';
 
-// Redirect if already logged in
 if (localStorage.getItem('aits_token')) {
-  window.location.href = 'admin.html';
+  window.location.href = 'http://localhost:5000/admin';
+}
+
+function showAlert(msg) {
+  const el = document.getElementById('alertBox');
+  el.textContent = msg;
+  el.className = 'alert show error';
+}
+
+function backToLogin() {
+  document.getElementById('loginForm').style.display = 'block';
+  document.getElementById('mfaForm').style.display = 'none';
+  document.getElementById('alertBox').className = 'alert';
+}
+
+async function showMFASetup(email) {
+  try {
+    const res  = await fetch(API + '/admin/mfa/setup-for/' + encodeURIComponent(email));
+    const data = await res.json();
+    if (data.qr_code) {
+      document.getElementById('qrImg').src = data.qr_code;
+      document.getElementById('secretDisplay').textContent = data.secret;
+      document.getElementById('qrSetupArea').style.display = 'block';
+      document.getElementById('mfaLabel').textContent = 'Step 2: Enter the 6-digit code from your app';
+    }
+  } catch(e) {
+    console.error('QR setup error:', e);
+  }
 }
 
 async function handleLogin(e) {
   e.preventDefault();
-  
-  const email = document.getElementById('email').value;
+  const email    = document.getElementById('email').value.trim();
   const password = document.getElementById('password').value;
-  const btn = document.getElementById('submitBtn');
-  const alert = document.getElementById('alertBox');
-  
-  btn.disabled = true;
-  btn.textContent = 'Signing in...';
-  
+  const btn      = document.getElementById('submitBtn');
+  btn.disabled = true; btn.textContent = 'Signing in...';
+  document.getElementById('alertBox').className = 'alert';
   try {
-    const res = await fetch(`${API}/admin/login`, {
+    const res  = await fetch(API + '/admin/login', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email, password })
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({email, password})
     });
-    
     const data = await res.json();
-    
-    if (!res.ok) {
-      throw new Error(data.error || 'Login failed');
+    if (!res.ok) throw new Error(data.error || 'Login failed');
+    if (data.mfa_required) {
+      // Switch to MFA form first
+      document.getElementById('loginForm').style.display = 'none';
+      document.getElementById('mfaForm').style.display = 'block';
+      document.getElementById('mfaEmail').value = email;
+      btn.disabled = false; btn.textContent = 'Sign In';
+
+      // Show email notification
+      const sentMsg = data.email_sent
+        ? 'A 6-digit code has been sent to <strong>' + email + '</strong>. Enter it below.'
+        : (data.message || 'Enter your 6-digit authenticator code.');
+      document.getElementById('mfaHint').innerHTML = sentMsg;
+
+      if (data.mfa_setup_needed) {
+        await showMFASetup(email);
+      }
+      setTimeout(() => document.getElementById('mfaCode').focus(), 100);
+      return;
     }
-    
-    // Store token and user info
     localStorage.setItem('aits_token', data.access_token);
     localStorage.setItem('aits_user', JSON.stringify(data.user));
-    
-    // Redirect to dashboard
-    window.location.href = 'admin.html';
-  } catch (error) {
-    alert.textContent = 'Error: ' + error.message;
-    alert.classList.add('show', 'error');
-    btn.disabled = false;
-    btn.textContent = 'Sign In';
+    window.location.href = 'http://localhost:5000/admin';
+  } catch(error) {
+    showAlert('Error: ' + error.message);
+    btn.disabled = false; btn.textContent = 'Sign In';
+  }
+}
+
+async function handleMFA(e) {
+  e.preventDefault();
+  const email = document.getElementById('mfaEmail').value;
+  const code  = document.getElementById('mfaCode').value.trim();
+  const btn   = document.getElementById('mfaBtn');
+  btn.disabled = true; btn.textContent = 'Verifying...';
+  document.getElementById('alertBox').className = 'alert';
+  try {
+    const res  = await fetch(API + '/admin/mfa/check', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({email, code})
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Invalid MFA code');
+    localStorage.setItem('aits_token', data.access_token);
+    localStorage.setItem('aits_user', JSON.stringify(data.user));
+    window.location.href = 'http://localhost:5000/admin';
+  } catch(error) {
+    showAlert('Error: ' + error.message);
+    btn.disabled = false; btn.textContent = 'Verify Code';
   }
 }
 </script>

@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MFA Setup — AITS Admin</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'DM Sans',sans-serif;background:#F7F3EE;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;}
+.card{background:#fff;border-radius:16px;padding:36px 32px;width:100%;max-width:460px;box-shadow:0 4px 24px rgba(0,0,0,0.08);}
+.logo{text-align:center;margin-bottom:24px;}
+.logo-icon{width:52px;height:52px;background:#0A2E1A;border-radius:12px;display:inline-flex;align-items:center;justify-content:center;font-size:24px;margin-bottom:10px;}
+.logo h1{font-family:'Playfair Display',serif;font-size:20px;color:#0A2E1A;}
+.logo p{font-size:13px;color:#767676;margin-top:4px;}
+.step{display:none;}
+.step.active{display:block;}
+.step-title{font-size:16px;font-weight:600;color:#0A2E1A;margin-bottom:6px;}
+.step-desc{font-size:13px;color:#767676;margin-bottom:20px;line-height:1.6;}
+.qr-wrap{text-align:center;margin:16px 0;padding:16px;background:#F7F3EE;border-radius:12px;}
+.qr-wrap img{max-width:200px;border-radius:8px;}
+.secret-box{background:#E8F5EC;border:1px solid #2D8653;border-radius:8px;padding:12px 16px;font-family:monospace;font-size:14px;color:#0A2E1A;text-align:center;letter-spacing:2px;margin:12px 0;word-break:break-all;}
+.form-group{margin-bottom:14px;}
+label{display:block;font-size:13px;font-weight:500;color:#1A1A1A;margin-bottom:5px;}
+input{width:100%;padding:10px 14px;border:1px solid #E0D8CE;border-radius:8px;font-size:14px;font-family:'DM Sans',sans-serif;outline:none;transition:border-color .15s;text-align:center;letter-spacing:4px;font-size:20px;}
+input:focus{border-color:#2D8653;}
+.btn{width:100%;padding:12px;background:#0A2E1A;color:#fff;border:none;border-radius:8px;font-size:14px;font-weight:500;font-family:'DM Sans',sans-serif;cursor:pointer;transition:background .15s;margin-top:6px;}
+.btn:hover{background:#1B5E35;}
+.btn:disabled{background:#aaa;cursor:not-allowed;}
+.btn-outline{background:transparent;color:#0A2E1A;border:1px solid #0A2E1A;margin-top:8px;}
+.btn-outline:hover{background:#E8F5EC;}
+.alert{padding:10px 14px;border-radius:8px;font-size:13px;margin-bottom:14px;display:none;}
+.alert.error{background:#fff0f0;color:#c0392b;border:1px solid #f5c6cb;}
+.alert.success{background:#f0fff4;color:#1B5E35;border:1px solid #b2dfdb;}
+.steps-indicator{display:flex;gap:8px;margin-bottom:24px;justify-content:center;}
+.step-dot{width:8px;height:8px;border-radius:50%;background:#E0D8CE;transition:background .2s;}
+.step-dot.active{background:#0A2E1A;}
+.step-dot.done{background:#2D8653;}
+.app-list{display:flex;gap:10px;margin:12px 0;flex-wrap:wrap;}
+.app-badge{padding:6px 12px;background:#F7F3EE;border:1px solid #E0D8CE;border-radius:8px;font-size:12px;color:#4A4A4A;}
+.back-link{display:block;text-align:center;font-size:13px;color:#767676;margin-top:16px;text-decoration:none;}
+.back-link:hover{color:#0A2E1A;}
+.status-badge{display:inline-flex;align-items:center;gap:6px;padding:6px 14px;border-radius:99px;font-size:13px;font-weight:500;}
+.status-badge.enabled{background:#E8F5EC;color:#1B5E35;}
+.status-badge.disabled{background:#F5EEE8;color:#7B4F2E;}
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="logo">
+    <div class="logo-icon">&#x1F512;</div>
+    <h1>Two-Factor Authentication</h1>
+    <p>Secure your admin account with TOTP</p>
+  </div>
+
+  <div class="steps-indicator">
+    <div class="step-dot active" id="dot1"></div>
+    <div class="step-dot" id="dot2"></div>
+    <div class="step-dot" id="dot3"></div>
+  </div>
+
+  <div id="alertBox" class="alert"></div>
+
+  <!-- Step 1: Status / Start -->
+  <div class="step active" id="step1">
+    <div class="step-title">MFA Status</div>
+    <div class="step-desc">Multi-Factor Authentication adds an extra layer of security to your admin account.</div>
+    <div id="mfaStatus" style="text-align:center;margin:20px 0;"></div>
+    <button class="btn" id="setupBtn" onclick="startSetup()">Set Up MFA</button>
+    <button class="btn btn-outline" id="disableBtn" onclick="disableMFA()" style="display:none">Disable MFA</button>
+    <a class="back-link" href="http://localhost:5000/admin">&#8592; Back to Dashboard</a>
+  </div>
+
+  <!-- Step 2: Scan QR -->
+  <div class="step" id="step2">
+    <div class="step-title">Step 1 — Install Authenticator App</div>
+    <div class="step-desc">Install one of these apps on your phone, then scan the QR code below.</div>
+    <div class="app-list">
+      <span class="app-badge">Google Authenticator</span>
+      <span class="app-badge">Microsoft Authenticator</span>
+      <span class="app-badge">Authy</span>
+    </div>
+    <div class="step-title" style="margin-top:16px">Step 2 — Scan QR Code</div>
+    <div class="qr-wrap">
+      <img id="qrImage" src="" alt="QR Code">
+    </div>
+    <div class="step-desc" style="margin-top:8px">Or enter this secret manually:</div>
+    <div class="secret-box" id="secretBox"></div>
+    <button class="btn" onclick="goToVerify()">I've scanned it &#8594;</button>
+    <button class="btn btn-outline" onclick="goToStep(1)">Cancel</button>
+  </div>
+
+  <!-- Step 3: Verify -->
+  <div class="step" id="step3">
+    <div class="step-title">Step 3 — Verify Code</div>
+    <div class="step-desc">Enter the 6-digit code from your authenticator app to confirm setup.</div>
+    <div class="form-group">
+      <label>Verification Code</label>
+      <input type="text" id="verifyCode" placeholder="000000" maxlength="6"
+        oninput="this.value=this.value.replace(/[^0-9]/g,'')"
+        onkeydown="if(event.key==='Enter')verifyMFA()">
+    </div>
+    <button class="btn" id="verifyBtn" onclick="verifyMFA()">Verify &amp; Enable MFA</button>
+    <button class="btn btn-outline" onclick="goToStep(2)">&#8592; Back</button>
+  </div>
+
+</div>
+
+<script>
+const API = 'http://localhost:5000';
+const token = localStorage.getItem('aits_token');
+
+if (!token) { window.location.href = 'http://localhost:5000/admin-login'; }
+
+function showAlert(msg, type) {
+  const el = document.getElementById('alertBox');
+  el.textContent = msg; el.className = 'alert ' + type; el.style.display = 'block';
+  setTimeout(() => { el.style.display = 'none'; }, 4000);
+}
+
+function goToStep(n) {
+  document.querySelectorAll('.step').forEach((s,i) => s.classList.toggle('active', i === n-1));
+  document.querySelectorAll('.step-dot').forEach((d,i) => {
+    d.classList.toggle('active', i === n-1);
+    d.classList.toggle('done', i < n-1);
+  });
+}
+
+async function loadStatus() {
+  try {
+    const res = await fetch(API + '/admin/mfa/status', {
+      headers: {'Authorization': 'Bearer ' + token}
+    });
+    const data = await res.json();
+    const statusEl = document.getElementById('mfaStatus');
+    const setupBtn = document.getElementById('setupBtn');
+    const disableBtn = document.getElementById('disableBtn');
+    if (data.mfa_enabled) {
+      statusEl.innerHTML = '<span class="status-badge enabled">&#10003; MFA is Enabled</span>';
+      setupBtn.style.display = 'none';
+      disableBtn.style.display = 'block';
+    } else {
+      statusEl.innerHTML = '<span class="status-badge disabled">&#10007; MFA is Disabled</span>';
+      setupBtn.style.display = 'block';
+      disableBtn.style.display = 'none';
+    }
+  } catch(e) {
+    showAlert('Could not load MFA status', 'error');
+  }
+}
+
+async function startSetup() {
+  try {
+    const res = await fetch(API + '/admin/mfa/setup', {
+      method: 'POST',
+      headers: {'Authorization': 'Bearer ' + token}
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error);
+    document.getElementById('qrImage').src = data.qr_code;
+    document.getElementById('secretBox').textContent = data.secret;
+    goToStep(2);
+  } catch(e) {
+    showAlert('Error: ' + e.message, 'error');
+  }
+}
+
+function goToVerify() {
+  document.getElementById('verifyCode').value = '';
+  goToStep(3);
+  setTimeout(() => document.getElementById('verifyCode').focus(), 100);
+}
+
+async function verifyMFA() {
+  const code = document.getElementById('verifyCode').value.trim();
+  if (code.length !== 6) { showAlert('Enter a 6-digit code', 'error'); return; }
+  const btn = document.getElementById('verifyBtn');
+  btn.disabled = true; btn.textContent = 'Verifying...';
+  try {
+    const res = await fetch(API + '/admin/mfa/verify', {
+      method: 'POST',
+      headers: {'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json'},
+      body: JSON.stringify({code})
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error);
+    showAlert('MFA enabled successfully! Your account is now protected.', 'success');
+    setTimeout(() => { goToStep(1); loadStatus(); }, 1500);
+  } catch(e) {
+    showAlert('Error: ' + e.message, 'error');
+  }
+  btn.disabled = false; btn.textContent = 'Verify & Enable MFA';
+}
+
+async function disableMFA() {
+  if (!confirm('Are you sure you want to disable MFA? This will reduce your account security.')) return;
+  try {
+    const res = await fetch(API + '/admin/mfa/disable', {
+      method: 'POST',
+      headers: {'Authorization': 'Bearer ' + token}
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error);
+    showAlert('MFA disabled.', 'success');
+    loadStatus();
+  } catch(e) {
+    showAlert('Error: ' + e.message, 'error');
+  }
+}
+
+loadStatus();
+</script>
+</body>
+</html>

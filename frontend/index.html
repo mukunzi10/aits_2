@@ -3,676 +3,182 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Rwanda Travel AI — Discover Your Journey</title>
+<title>Rwanda Travel AI - Discover Your Journey</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
 <style>
 :root {
-  --green-deep: #0A2E1A;
-  --green-mid:  #1B5E35;
-  --green-lite: #2D8653;
-  --green-pale: #E8F5EC;
-  --gold:       #C9A84C;
-  --gold-pale:  #FDF6E3;
-  --sand:       #F7F3EE;
-  --white:      #FFFFFF;
-  --text:       #1A1A1A;
-  --text-mid:   #4A4A4A;
-  --text-soft:  #767676;
-  --border:     #E0D8CE;
-  --shadow:     0 2px 16px rgba(0,0,0,0.08);
-  --r:          12px;
+  --green-deep:#0A2E1A; --green-mid:#1B5E35; --green-lite:#2D8653;
+  --green-pale:#E8F5EC; --gold:#C9A84C; --gold-pale:#FDF6E3;
+  --sand:#F7F3EE; --white:#FFFFFF; --text:#1A1A1A;
+  --text-mid:#4A4A4A; --text-soft:#767676; --border:#E0D8CE; --r:12px;
 }
-
-* { box-sizing: border-box; margin: 0; padding: 0; }
-
-body {
-  font-family: 'DM Sans', sans-serif;
-  background: var(--sand);
-  color: var(--text);
-  min-height: 100vh;
-  display: flex;
-  flex-direction: column;
-}
-
-/* ── Header ─────────────────────────────────────────────────────────────── */
-.header {
-  background: var(--green-deep);
-  padding: 14px 28px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  position: sticky;
-  top: 0;
-  z-index: 100;
-}
-.header-brand {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-.header-logo {
-  width: 36px;
-  height: 36px;
-  background: var(--gold);
-  border-radius: 8px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 18px;
-}
-.header-title {
-  font-family: 'Playfair Display', serif;
-  font-size: 18px;
-  color: var(--white);
-  letter-spacing: 0.01em;
-}
-.header-sub {
-  font-size: 11px;
-  color: rgba(255,255,255,0.55);
-  margin-top: 1px;
-}
-.header-badge {
-  font-size: 11px;
-  background: rgba(201,168,76,0.2);
-  color: var(--gold);
-  border: 1px solid rgba(201,168,76,0.35);
-  padding: 4px 10px;
-  border-radius: 99px;
-}
-
-/* ── Layout ─────────────────────────────────────────────────────────────── */
-.layout {
-  display: grid;
-  grid-template-columns: 380px 1fr;
-  flex: 1;
-  min-height: 0;
-  height: calc(100vh - 64px);
-}
-
-/* ── Left: Chat panel ───────────────────────────────────────────────────── */
-.chat-panel {
-  background: var(--white);
-  border-right: 1px solid var(--border);
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-}
-
-.chat-header {
-  padding: 18px 20px 14px;
-  border-bottom: 1px solid var(--border);
-}
-.chat-header-title {
-  font-size: 14px;
-  font-weight: 500;
-  color: var(--text);
-  margin-bottom: 2px;
-}
-.chat-header-sub {
-  font-size: 12px;
-  color: var(--text-soft);
-}
-
-.chat-messages {
-  flex: 1;
-  overflow-y: auto;
-  padding: 16px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  scroll-behavior: smooth;
-}
-
-.msg {
-  display: flex;
-  gap: 8px;
-  animation: fadeUp 0.25s ease;
-}
-@keyframes fadeUp {
-  from { opacity:0; transform:translateY(6px); }
-  to   { opacity:1; transform:translateY(0); }
-}
-
-.msg-avatar {
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 13px;
-  font-weight: 500;
-  margin-top: 2px;
-}
-.msg-avatar.bot { background: var(--green-pale); color: var(--green-mid); }
-.msg-avatar.user { background: var(--gold-pale); color: var(--gold); }
-
-.msg-bubble {
-  max-width: calc(100% - 40px);
-  padding: 10px 13px;
-  border-radius: var(--r);
-  font-size: 13.5px;
-  line-height: 1.55;
-  word-break: break-word;
-}
-.msg.bot  .msg-bubble { background: var(--sand); color: var(--text); border-bottom-left-radius: 4px; }
-.msg.user .msg-bubble { background: var(--green-deep); color: var(--white); border-bottom-right-radius: 4px; margin-left: auto; }
-.msg.user { flex-direction: row-reverse; }
-
-.chip-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 8px;
-}
-.chip {
-  font-size: 12px;
-  padding: 5px 11px;
-  border-radius: 99px;
-  border: 1px solid var(--border);
-  background: var(--white);
-  color: var(--text-mid);
-  cursor: pointer;
-  transition: all .15s;
-}
-.chip:hover { border-color: var(--green-lite); color: var(--green-deep); background: var(--green-pale); }
-
-.typing-dot {
-  display: flex;
-  gap: 4px;
-  padding: 12px 14px;
-  background: var(--sand);
-  border-radius: var(--r);
-  border-bottom-left-radius: 4px;
-  width: fit-content;
-}
-.typing-dot span {
-  width: 6px; height: 6px;
-  border-radius: 50%;
-  background: var(--text-soft);
-  animation: blink 1.2s infinite;
-}
-.typing-dot span:nth-child(2) { animation-delay:.2s; }
-.typing-dot span:nth-child(3) { animation-delay:.4s; }
-@keyframes blink { 0%,80%,100%{opacity:.2} 40%{opacity:1} }
-
-.chat-input-row {
-  padding: 14px 16px;
-  border-top: 1px solid var(--border);
-  display: flex;
-  gap: 8px;
-  align-items: flex-end;
-}
-.chat-input {
-  flex: 1;
-  border: 1px solid var(--border);
-  border-radius: 20px;
-  padding: 9px 16px;
-  font-size: 13.5px;
-  font-family: 'DM Sans', sans-serif;
-  resize: none;
-  outline: none;
-  max-height: 100px;
-  overflow-y: auto;
-  line-height: 1.4;
-  transition: border-color .15s;
-}
-.chat-input:focus { border-color: var(--green-lite); }
-.send-btn {
-  width: 38px;
-  height: 38px;
-  border-radius: 50%;
-  background: var(--green-deep);
-  border: none;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  transition: background .15s;
-}
-.send-btn:hover { background: var(--green-lite); }
-.send-btn:disabled { background: var(--green-deep); opacity: 1; cursor: not-allowed; }
-.chat-input:disabled { opacity: 1; background: var(--white); }
-.send-btn svg { width:16px; height:16px; fill:none; stroke:#fff; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
-
-/* ── Right: Results panel ───────────────────────────────────────────────── */
-.results-panel {
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-}
-
-.results-header {
-  padding: 20px 28px 16px;
-  border-bottom: 1px solid var(--border);
-  background: var(--white);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-.results-title {
-  font-family: 'Playfair Display', serif;
-  font-size: 20px;
-  color: var(--green-deep);
-}
-.results-meta {
-  font-size: 12px;
-  color: var(--text-soft);
-  margin-top: 2px;
-}
-.results-count {
-  font-size: 12px;
-  background: var(--green-pale);
-  color: var(--green-mid);
-  padding: 4px 12px;
-  border-radius: 99px;
-  font-weight: 500;
-}
-
-.results-body {
-  flex: 1;
-  overflow-y: auto;
-  padding: 20px 28px;
-}
-
-/* Welcome state */
-.welcome {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  height: 100%;
-  text-align: center;
-  gap: 12px;
-  color: var(--text-soft);
-}
-.welcome-icon {
-  width: 72px;
-  height: 72px;
-  background: var(--green-pale);
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 32px;
-  margin-bottom: 4px;
-}
-.welcome h2 {
-  font-family: 'Playfair Display', serif;
-  font-size: 22px;
-  color: var(--green-deep);
-  font-weight: 400;
-}
-.welcome p {
-  font-size: 14px;
-  max-width: 360px;
-  line-height: 1.6;
-}
-
-/* Cards grid */
-.cards-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 16px;
-}
-
-.card {
-  background: var(--white);
-  border: 1px solid var(--border);
-  border-radius: var(--r);
-  overflow: hidden;
-  transition: box-shadow .2s, transform .2s;
-  cursor: pointer;
-  animation: fadeUp .3s ease backwards;
-}
-.card:hover {
-  box-shadow: 0 8px 32px rgba(0,0,0,0.12);
-  transform: translateY(-2px);
-}
-
-.card-rank-bar {
-  height: 4px;
-  background: var(--green-lite);
-}
-.card-rank-bar.rank-1 { background: var(--gold); }
-.card-rank-bar.rank-2 { background: var(--green-mid); }
-
-.card-body {
-  padding: 16px;
-}
-
-.card-top {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 8px;
-  margin-bottom: 10px;
-}
-
-.card-name {
-  font-family: 'Playfair Display', serif;
-  font-size: 15px;
-  color: var(--green-deep);
-  line-height: 1.3;
-  font-weight: 600;
-}
-.card-province {
-  font-size: 11px;
-  color: var(--text-soft);
-  margin-top: 2px;
-}
-
-.score-circle {
-  width: 48px;
-  height: 48px;
-  border-radius: 50%;
-  border: 2.5px solid var(--green-lite);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
-.score-circle.rank-1 { border-color: var(--gold); }
-.score-num {
-  font-size: 14px;
-  font-weight: 500;
-  color: var(--green-deep);
-  line-height: 1;
-}
-.score-pct {
-  font-size: 9px;
-  color: var(--text-soft);
-}
-
-.card-category {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  font-size: 11px;
-  font-weight: 500;
-  padding: 3px 9px;
-  border-radius: 99px;
-  margin-bottom: 8px;
-}
-
-.card-desc {
-  font-size: 12.5px;
-  color: var(--text-mid);
-  line-height: 1.5;
-  margin-bottom: 10px;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-
-.card-activities {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  margin-bottom: 10px;
-}
-.activity-tag {
-  font-size: 10.5px;
-  background: var(--sand);
-  color: var(--text-mid);
-  padding: 2px 7px;
-  border-radius: 4px;
-}
-
-.card-footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding-top: 10px;
-  border-top: 1px solid var(--border);
-}
-.card-cost {
-  font-size: 12px;
-  color: var(--text-mid);
-}
-.card-cost strong {
-  font-size: 14px;
-  color: var(--green-deep);
-  font-weight: 500;
-}
-.card-duration {
-  font-size: 11px;
-  color: var(--text-soft);
-}
-
-.reasons {
-  margin-top: 10px;
-}
-.reason {
-  display: flex;
-  align-items: flex-start;
-  gap: 6px;
-  font-size: 11.5px;
-  color: var(--green-mid);
-  margin-bottom: 3px;
-}
-.reason::before {
-  content: '';
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: var(--green-lite);
-  margin-top: 5px;
-  flex-shrink: 0;
-}
-
-/* Score breakdown */
-.score-breakdown {
-  display: flex;
-  gap: 8px;
-  margin-top: 8px;
-}
-.score-bar-item {
-  flex: 1;
-}
-.score-bar-label {
-  font-size: 10px;
-  color: var(--text-soft);
-  margin-bottom: 3px;
-  display: flex;
-  justify-content: space-between;
-}
-.score-bar-track {
-  height: 4px;
-  background: var(--border);
-  border-radius: 2px;
-  overflow: hidden;
-}
-.score-bar-fill {
-  height: 100%;
-  border-radius: 2px;
-  background: var(--green-lite);
-  transition: width 0.6s ease;
-}
-.score-bar-fill.cbf  { background: #1B5E35; }
-.score-bar-fill.rf   { background: #C9A84C; }
-.score-bar-fill.knn  { background: #6B8E6B; }
-
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'DM Sans',sans-serif;background:var(--sand);color:var(--text);height:100vh;display:flex;flex-direction:column;overflow:hidden;}
+/* Header */
+.header{background:var(--green-deep);padding:12px 24px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0;z-index:100;}
+.header-brand{display:flex;align-items:center;gap:10px;}
+.header-logo{width:34px;height:34px;background:var(--gold);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:17px;}
+.header-title{font-family:'Playfair Display',serif;font-size:17px;color:#fff;}
+.header-sub{font-size:11px;color:rgba(255,255,255,0.5);margin-top:1px;}
+.header-right{display:flex;align-items:center;gap:10px;}
+.header-badge{font-size:11px;background:rgba(201,168,76,0.2);color:var(--gold);border:1px solid rgba(201,168,76,0.35);padding:3px 10px;border-radius:99px;}
+/* Layout */
+.layout{display:grid;grid-template-columns:370px 1fr;flex:1;min-height:0;overflow:hidden;}
+/* Chat Panel */
+.chat-panel{background:var(--white);border-right:1px solid var(--border);display:flex;flex-direction:column;overflow:hidden;}
+.chat-header{padding:12px 16px;border-bottom:1px solid var(--border);flex-shrink:0;}
+.chat-header-top{display:flex;align-items:center;justify-content:space-between;}
+.chat-header-title{font-size:14px;font-weight:500;}
+.tab-row{display:flex;gap:3px;background:var(--sand);border-radius:99px;padding:3px;}
+.tab-btn{font-size:11px;padding:4px 11px;border-radius:99px;border:none;cursor:pointer;font-family:inherit;transition:all .15s;}
+.tab-btn.active{background:var(--green-deep);color:#fff;}
+.tab-btn:not(.active){background:transparent;color:var(--text-soft);}
+.chat-messages{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:10px;scroll-behavior:smooth;}
+.msg{display:flex;gap:8px;animation:fadeUp .25s ease;}
+@keyframes fadeUp{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+.msg.user{flex-direction:row-reverse;}
+.msg-avatar{width:28px;height:28px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;margin-top:2px;}
+.msg-avatar.bot{background:var(--green-pale);color:var(--green-mid);}
+.msg-avatar.user{background:var(--gold-pale);color:var(--gold);}
+.msg-bubble{max-width:calc(100% - 40px);padding:9px 13px;border-radius:var(--r);font-size:13.5px;line-height:1.55;word-break:break-word;}
+.msg.bot .msg-bubble{background:var(--sand);border-bottom-left-radius:4px;}
+.msg.user .msg-bubble{background:var(--green-deep);color:#fff;border-bottom-right-radius:4px;}
+.chip-row{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;align-items:center;}
+.chip{font-size:12px;padding:5px 12px;border-radius:99px;border:1px solid var(--border);background:var(--white);color:var(--text-mid);cursor:pointer;transition:all .15s;white-space:nowrap;display:inline-block;}
+.chip:hover{border-color:var(--green-lite);color:var(--green-deep);background:var(--green-pale);}
+.typing-dot{display:flex;gap:4px;padding:10px 13px;background:var(--sand);border-radius:var(--r);border-bottom-left-radius:4px;width:fit-content;}
+.typing-dot span{width:6px;height:6px;border-radius:50%;background:var(--text-soft);animation:blink 1.2s infinite;}
+.typing-dot span:nth-child(2){animation-delay:.2s;}
+.typing-dot span:nth-child(3){animation-delay:.4s;}
+@keyframes blink{0%,80%,100%{opacity:.2}40%{opacity:1}}
+.chat-input-row{padding:12px 14px;border-top:1px solid var(--border);display:flex;gap:8px;align-items:flex-end;flex-shrink:0;}
+.chat-input{flex:1;border:1px solid var(--border);border-radius:20px;padding:8px 15px;font-size:13.5px;font-family:'DM Sans',sans-serif;resize:none;outline:none;max-height:90px;overflow-y:auto;line-height:1.4;transition:border-color .15s;}
+.chat-input:focus{border-color:var(--green-lite);}
+.send-btn{width:36px;height:36px;border-radius:50%;background:var(--green-deep);border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:background .15s;}
+.send-btn:hover{background:var(--green-lite);}
+.send-btn svg{width:15px;height:15px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
+/* Quick Form */
+.quick-form{display:none;flex-direction:column;flex:1;overflow-y:auto;padding:14px;gap:11px;}
+.quick-form.active{display:flex;}
+.qf-group{display:flex;flex-direction:column;gap:4px;}
+.qf-label{font-size:12px;font-weight:500;color:var(--text-mid);}
+.qf-input,.qf-select{border:1px solid var(--border);border-radius:8px;padding:8px 12px;font-size:13px;font-family:'DM Sans',sans-serif;outline:none;transition:border-color .15s;background:var(--white);}
+.qf-input:focus,.qf-select:focus{border-color:var(--green-lite);}
+.qf-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.qf-interests{display:flex;flex-wrap:wrap;gap:5px;}
+.qf-interest{font-size:11.5px;padding:5px 10px;border-radius:99px;border:1px solid var(--border);background:var(--white);color:var(--text-mid);cursor:pointer;transition:all .15s;user-select:none;white-space:nowrap;}
+.qf-interest.selected{background:var(--green-deep);color:#fff;border-color:var(--green-deep);}
+.qf-submit{width:100%;padding:11px;background:var(--green-deep);color:#fff;border:none;border-radius:8px;font-size:14px;font-weight:500;font-family:'DM Sans',sans-serif;cursor:pointer;transition:background .15s;}
+.qf-submit:hover{background:var(--green-lite);}
+/* Results Panel */
+.results-panel{display:flex;flex-direction:column;overflow:hidden;}
+.results-header{padding:16px 24px 12px;border-bottom:1px solid var(--border);background:var(--white);display:flex;align-items:center;justify-content:space-between;flex-shrink:0;}
+.results-title{font-family:'Playfair Display',serif;font-size:19px;color:var(--green-deep);}
+.results-meta{font-size:12px;color:var(--text-soft);margin-top:2px;}
+.results-count{font-size:12px;background:var(--green-pale);color:var(--green-mid);padding:3px 11px;border-radius:99px;font-weight:500;}
+.results-body{flex:1;overflow-y:auto;padding:18px 24px;}
+.welcome{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;text-align:center;gap:10px;color:var(--text-soft);}
+.welcome-icon{width:68px;height:68px;background:var(--green-pale);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:30px;margin-bottom:4px;}
+.welcome h2{font-family:'Playfair Display',serif;font-size:21px;color:var(--green-deep);font-weight:400;}
+.welcome p{font-size:13.5px;max-width:340px;line-height:1.6;}
+.cards-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+.card{background:var(--white);border:1px solid var(--border);border-radius:var(--r);overflow:hidden;transition:box-shadow .2s,transform .2s;cursor:pointer;animation:fadeUp .3s ease backwards;}
+.card:hover{box-shadow:0 6px 28px rgba(0,0,0,0.11);transform:translateY(-2px);}
+.card-rank-bar{height:4px;background:var(--green-lite);}
+.card-rank-bar.rank-1{background:var(--gold);}
+.card-rank-bar.rank-2{background:var(--green-mid);}
+.card-body{padding:14px;}
+.card-top{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:9px;}
+.card-name{font-family:'Playfair Display',serif;font-size:14px;color:var(--green-deep);line-height:1.3;font-weight:600;}
+.card-province{font-size:11px;color:var(--text-soft);margin-top:2px;}
+.score-circle{width:46px;height:46px;border-radius:50%;border:2.5px solid var(--green-lite);display:flex;flex-direction:column;align-items:center;justify-content:center;flex-shrink:0;}
+.score-circle.rank-1{border-color:var(--gold);}
+.score-num{font-size:13px;font-weight:500;color:var(--green-deep);line-height:1;}
+.score-pct{font-size:9px;color:var(--text-soft);}
+.card-category{display:inline-flex;align-items:center;font-size:11px;font-weight:500;padding:3px 9px;border-radius:99px;margin-bottom:7px;}
+.cat-Wildlife,.cat-Nature{background:#E8F5EC;color:#1B5E35;}
+.cat-Historical{background:#F5EEE8;color:#7B4F2E;}
+.cat-Cultural{background:#EEE8F5;color:#4F2E7B;}
+.cat-Relaxation{background:#E8EEF5;color:#2E4F7B;}
+.card-desc{font-size:12px;color:var(--text-mid);line-height:1.5;margin-bottom:8px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
+.card-activities{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px;}
+.activity-tag{font-size:10px;background:var(--sand);color:var(--text-mid);padding:2px 7px;border-radius:4px;}
+.reasons{margin-bottom:8px;}
+.reason{display:flex;align-items:flex-start;gap:5px;font-size:11px;color:var(--green-mid);margin-bottom:2px;}
+.reason::before{content:'';width:4px;height:4px;border-radius:50%;background:var(--green-lite);margin-top:5px;flex-shrink:0;}
+.score-breakdown{display:flex;gap:7px;margin-bottom:8px;}
+.score-bar-item{flex:1;}
+.score-bar-label{font-size:10px;color:var(--text-soft);margin-bottom:2px;display:flex;justify-content:space-between;}
+.score-bar-track{height:3px;background:var(--border);border-radius:2px;overflow:hidden;}
+.score-bar-fill{height:100%;border-radius:2px;transition:width .6s ease;}
+.score-bar-fill.cbf{background:#1B5E35;}
+.score-bar-fill.rf{background:#C9A84C;}
+.score-bar-fill.knn{background:#6B8E6B;}
+.card-footer{display:flex;align-items:center;justify-content:space-between;padding-top:8px;border-top:1px solid var(--border);}
+.card-cost{font-size:12px;color:var(--text-mid);}
+.card-cost strong{font-size:13px;color:var(--green-deep);font-weight:500;}
+.card-duration{font-size:11px;color:var(--text-soft);}
 /* Feedback */
-.feedback-bar {
-  padding: 14px 28px;
-  border-top: 1px solid var(--border);
-  background: var(--white);
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  font-size: 13px;
-  color: var(--text-soft);
-}
-.star-row {
-  display: flex;
-  gap: 4px;
-}
-.star {
-  font-size: 20px;
-  cursor: pointer;
-  color: var(--border);
-  transition: color .15s;
-}
-.star.lit { color: var(--gold); }
-.feedback-send {
-  margin-left: auto;
-  background: var(--green-deep);
-  color: var(--white);
-  border: none;
-  padding: 7px 18px;
-  border-radius: 99px;
-  font-size: 12px;
-  font-family: 'DM Sans', sans-serif;
-  cursor: pointer;
-  transition: background .15s;
-}
-.feedback-send:hover { background: var(--green-mid); }
-
-/* Category colors */
-.cat-Wildlife    { background:#E8F5EC; color:#1B5E35; }
-.cat-Nature      { background:#E8F5EC; color:#1B5E35; }
-.cat-Historical  { background:#F5EEE8; color:#7B4F2E; }
-.cat-Cultural    { background:#EEE8F5; color:#4F2E7B; }
-.cat-Relaxation  { background:#E8EEF5; color:#2E4F7B; }
-
+.feedback-bar{padding:12px 24px;border-top:1px solid var(--border);background:var(--white);display:flex;align-items:center;gap:10px;font-size:13px;color:var(--text-soft);flex-shrink:0;}
+.star-row{display:flex;gap:3px;}
+.star{font-size:19px;cursor:pointer;color:var(--border);transition:color .15s;}
+.star.lit{color:var(--gold);}
+.feedback-send{margin-left:auto;background:var(--green-deep);color:#fff;border:none;padding:6px 16px;border-radius:99px;font-size:12px;font-family:'DM Sans',sans-serif;cursor:pointer;transition:background .15s;}
+.feedback-send:hover{background:var(--green-mid);}
 /* Modal */
-.modal-overlay {
-  display: none;
-  position: fixed;
-  inset: 0;
-  background: rgba(0,0,0,0.5);
-  z-index: 200;
-  align-items: center;
-  justify-content: center;
-  padding: 24px;
-}
-.modal-overlay.open { display: flex; }
-.modal {
-  background: var(--white);
-  border-radius: 16px;
-  max-width: 560px;
-  width: 100%;
-  max-height: 80vh;
-  overflow-y: auto;
-  animation: fadeUp .25s ease;
-}
-.modal-header {
-  padding: 20px 22px 16px;
-  border-bottom: 1px solid var(--border);
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-}
-.modal-title {
-  font-family: 'Playfair Display', serif;
-  font-size: 19px;
-  color: var(--green-deep);
-  line-height: 1.3;
-}
-.modal-close {
-  width: 28px; height: 28px;
-  border-radius: 50%;
-  border: 1px solid var(--border);
-  background: none;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 14px;
-  color: var(--text-soft);
-  flex-shrink: 0;
-}
-.modal-body { padding: 18px 22px 22px; }
-.modal-section { margin-bottom: 16px; }
-.modal-section-label {
-  font-size: 11px;
-  font-weight: 500;
-  text-transform: uppercase;
-  letter-spacing: .06em;
-  color: var(--text-soft);
-  margin-bottom: 6px;
-}
-.modal-desc { font-size: 13.5px; color: var(--text-mid); line-height: 1.6; }
-.modal-activities {
-  display: flex; flex-wrap: wrap; gap: 6px;
-}
-.modal-act {
-  font-size: 12px;
-  background: var(--green-pale);
-  color: var(--green-mid);
-  padding: 4px 10px;
-  border-radius: 6px;
-}
-.modal-stats {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
-}
-.modal-stat {
-  background: var(--sand);
-  border-radius: 8px;
-  padding: 10px 12px;
-}
-.modal-stat-val {
-  font-size: 16px;
-  font-weight: 500;
-  color: var(--green-deep);
-}
-.modal-stat-lbl {
-  font-size: 11px;
-  color: var(--text-soft);
-  margin-top: 2px;
-}
-
-/* Loading spinner */
-.spinner {
-  width: 32px; height: 32px;
-  border: 3px solid var(--green-pale);
-  border-top-color: var(--green-mid);
-  border-radius: 50%;
-  animation: spin .7s linear infinite;
-  margin: 40px auto;
-}
-@keyframes spin { to { transform: rotate(360deg); } }
-
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:200;align-items:center;justify-content:center;padding:20px;}
+.modal-overlay.open{display:flex;}
+.modal{background:var(--white);border-radius:16px;max-width:540px;width:100%;max-height:85vh;overflow-y:auto;animation:fadeUp .25s ease;}
+.modal-header{padding:18px 20px 14px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:flex-start;}
+.modal-title{font-family:'Playfair Display',serif;font-size:18px;color:var(--green-deep);line-height:1.3;}
+.modal-close{width:26px;height:26px;border-radius:50%;border:1px solid var(--border);background:none;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:13px;color:var(--text-soft);}
+.modal-body{padding:16px 20px 20px;}
+.modal-section{margin-bottom:14px;}
+.modal-section-label{font-size:11px;font-weight:500;text-transform:uppercase;letter-spacing:.06em;color:var(--text-soft);margin-bottom:5px;}
+.modal-desc{font-size:13px;color:var(--text-mid);line-height:1.6;}
+.modal-activities{display:flex;flex-wrap:wrap;gap:5px;}
+.modal-act{font-size:12px;background:var(--green-pale);color:var(--green-mid);padding:3px 9px;border-radius:6px;}
+.modal-stats{display:grid;grid-template-columns:1fr 1fr;gap:9px;}
+.modal-stat{background:var(--sand);border-radius:8px;padding:9px 11px;}
+.modal-stat-val{font-size:15px;font-weight:500;color:var(--green-deep);}
+.modal-stat-lbl{font-size:11px;color:var(--text-soft);margin-top:2px;}
 /* Responsive */
-@media (max-width: 900px) {
-  .layout { grid-template-columns: 1fr; height: auto; }
-  .chat-panel { height: 50vh; }
-  .results-panel { height: 50vh; }
-  .cards-grid { grid-template-columns: 1fr; }
+@media(max-width:900px){
+  .layout{grid-template-columns:1fr;height:auto;overflow:auto;}
+  body{overflow:auto;}
+  .chat-panel{height:55vh;}
+  .results-panel{height:auto;}
+  .cards-grid{grid-template-columns:1fr;}
 }
 </style>
 </head>
 <body>
-
-<!-- Header -->
 <header class="header">
   <div class="header-brand">
-    <div class="header-logo">🦍</div>
+    <div class="header-logo">&#x1F98D;</div>
     <div>
       <div class="header-title">Rwanda Travel AI</div>
       <div class="header-sub">AI-Powered Personalized Recommendations</div>
     </div>
   </div>
-  <div class="header-badge">AITS v1.0</div>
-  <div id="authBadge"></div>
+  <div class="header-right">
+    <div id="authBadge"></div>
+    <div class="header-badge">AITS v1.0</div>
+  </div>
 </header>
 
-<!-- Main layout -->
 <div class="layout">
-
-  <!-- Chat panel -->
+  <!-- Chat Panel -->
   <div class="chat-panel">
     <div class="chat-header">
-      <div class="chat-header-title">Travel Assistant</div>
-      <div class="chat-header-sub">Tell me what kind of trip you're planning</div>
+      <div class="chat-header-top">
+        <div class="chat-header-title">Travel Assistant</div>
+        <div class="tab-row">
+          <button class="tab-btn active" id="tabChat" onclick="switchInputTab('chat')">Chat</button>
+          <button class="tab-btn" id="tabForm" onclick="switchInputTab('form')">Quick Form</button>
+        </div>
+      </div>
     </div>
 
     <div class="chat-messages" id="chatMessages">
@@ -680,10 +186,11 @@ body {
         <div class="msg-avatar bot">AI</div>
         <div>
           <div class="msg-bubble">
-            Muraho! Welcome to Rwanda Travel AI. I'll help you discover the perfect destinations based on your preferences.
-            <br><br>Tell me about your dream trip — your budget, interests, how long you're staying, or anything else!
+            Muraho! Welcome to Rwanda Travel AI. I'll help you discover the perfect destinations based on your preferences.<br><br>
+            Tell me about your dream trip ? your budget, interests, how long you\'re staying, or anything else!
           </div>
           <div class="chip-row">
+            <div class="chip" onclick="startGuided()">🧭 Guide me step by step</div>
             <div class="chip" onclick="sendChip('I want to see gorillas in Volcanoes National Park, budget $100-200, 2 days')">🦍 Gorilla trekking</div>
             <div class="chip" onclick="sendChip('I love history and memorials, low budget, 1 day')">🏛️ Historical sites</div>
             <div class="chip" onclick="sendChip('Lake relaxation and water sports, $50-100, dry season')">🌊 Lake getaway</div>
@@ -694,72 +201,145 @@ body {
       </div>
     </div>
 
-    <div class="chat-input-row">
-      <textarea class="chat-input" id="chatInput" placeholder="Describe your ideal Rwanda experience..." rows="1"
-        onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendMessage()}"
+    <div class="chat-input-row" id="chatInputRow">
+      <textarea class="chat-input" id="chatInput" placeholder="Type your travel preferences or click a suggestion above..." rows="1"
+        onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendMessage();}"
         oninput="autoResize(this)"></textarea>
       <button class="send-btn" onclick="sendMessage()">
         <svg viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
       </button>
     </div>
+
+    <!-- Quick Form -->
+    <div class="quick-form" id="quickForm">
+      <div class="qf-row">
+        <div class="qf-group">
+          <label class="qf-label">Budget (USD)</label>
+          <input class="qf-input" id="qfBudget" type="number" placeholder="e.g. 100" min="0">
+        </div>
+        <div class="qf-group">
+          <label class="qf-label">Duration (days)</label>
+          <input class="qf-input" id="qfDays" type="number" placeholder="e.g. 2" min="1" max="30">
+        </div>
+      </div>
+      <div class="qf-row">
+        <div class="qf-group">
+          <label class="qf-label">Party size</label>
+          <input class="qf-input" id="qfParty" type="number" placeholder="e.g. 2" min="1" max="50">
+        </div>
+        <div class="qf-group">
+          <label class="qf-label">Season</label>
+          <select class="qf-select" id="qfSeason">
+            <option value="dry">Dry season</option>
+            <option value="rainy">Rainy season</option>
+          </select>
+        </div>
+      </div>
+      <div class="qf-group">
+        <label class="qf-label">Interests</label>
+        <div class="qf-interests">
+          <div class="qf-interest" onclick="toggleInterest(this)" data-val="wildlife">Wildlife</div>
+          <div class="qf-interest" onclick="toggleInterest(this)" data-val="nature">Nature</div>
+          <div class="qf-interest" onclick="toggleInterest(this)" data-val="adventure">Adventure</div>
+          <div class="qf-interest" onclick="toggleInterest(this)" data-val="historical">Historical</div>
+          <div class="qf-interest" onclick="toggleInterest(this)" data-val="cultural">Cultural</div>
+          <div class="qf-interest" onclick="toggleInterest(this)" data-val="relaxation">Relaxation</div>
+          <div class="qf-interest" onclick="toggleInterest(this)" data-val="eco-tourism">Eco-tourism</div>
+          <div class="qf-interest" onclick="toggleInterest(this)" data-val="MICE">MICE</div>
+        </div>
+      </div>
+      <div class="qf-row">
+        <div class="qf-group">
+          <label class="qf-label">Accommodation</label>
+          <select class="qf-select" id="qfAccom">
+            <option value="No">Not needed</option>
+            <option value="Yes">Yes, overnight</option>
+          </select>
+        </div>
+        <div class="qf-group">
+          <label class="qf-label">Travel means</label>
+          <select class="qf-select" id="qfTravel">
+            <option value="walking">Walking / Hiking</option>
+            <option value="car">Car / Taxi</option>
+            <option value="boat">Boat</option>
+          </select>
+        </div>
+      </div>
+      <div class="qf-group">
+        <label class="qf-label">Traveller type</label>
+        <select class="qf-select" id="qfVisitorType">
+          <option value="international">International (outside East Africa)</option>
+          <option value="regional">East Africa (Kenya, Uganda, Tanzania...)</option>
+          <option value="domestic">Local (Rwanda resident)</option>
+        </select>
+      </div>
+      <button class="qf-submit" onclick="submitForm()">Find Destinations</button>
+    </div>
   </div>
 
-  <!-- Results panel -->
+  <!-- Results Panel -->
   <div class="results-panel">
     <div class="results-header">
       <div>
         <div class="results-title">Recommendations</div>
         <div class="results-meta" id="resultsMeta">Share your preferences to get personalised suggestions</div>
       </div>
-      <div class="results-count" id="resultsCount" style="display:none"></div>
-    </div>
-
-    <div class="results-body" id="resultsBody">
-      <div class="welcome">
-        <div class="welcome-icon">🗺️</div>
-        <h2>Discover Rwanda</h2>
-        <p>Use the chat on the left to describe what you're looking for — wildlife, history, lakes, culture — and our AI will find your perfect match.</p>
+      <div style="display:flex;align-items:center;gap:6px">
+        <div class="results-count" id="resultsCount" style="display:none"></div>
+        <button id="newSearchBtn" onclick="newSearch()" style="display:none;font-size:11px;background:var(--sand);color:var(--text-mid);border:1px solid var(--border);padding:4px 12px;border-radius:99px;cursor:pointer;font-family:inherit">+ New Search</button>
+        <button id="downloadBtn" onclick="downloadRecommendations()" style="display:none;font-size:11px;background:var(--green-pale);color:var(--green-mid);border:1px solid var(--green-lite);padding:4px 12px;border-radius:99px;cursor:pointer;font-family:inherit" title="Download as text file">Download</button>
+        <button id="shareBtn" onclick="shareRecommendations()" style="display:none;font-size:11px;background:var(--gold-pale);color:var(--gold);border:1px solid var(--gold);padding:4px 12px;border-radius:99px;cursor:pointer;font-family:inherit" title="Copy summary to clipboard">Share</button>
       </div>
     </div>
-
+    <div class="results-body" id="resultsBody">
+      <div class="welcome">
+        <div class="welcome-icon">&#x1F5FA;&#xFE0F;</div>
+        <h2>Discover Rwanda</h2>
+        <p>Use the chat on the left to describe what you\'re looking for: wildlife, history, lakes, culture - and our AI will find your perfect match.</p>
+      </div>
+    </div>
     <div class="feedback-bar" id="feedbackBar" style="display:none">
-      <span>How useful were these recommendations?</span>
+      <span>How useful were these recommendations</span>
       <div class="star-row" id="starRow">
-        <div class="star" onclick="rateStar(1)">★</div>
-        <div class="star" onclick="rateStar(2)">★</div>
-        <div class="star" onclick="rateStar(3)">★</div>
-        <div class="star" onclick="rateStar(4)">★</div>
-        <div class="star" onclick="rateStar(5)">★</div>
+        <div class="star" onclick="rateStar(1)">&#9733;</div>
+        <div class="star" onclick="rateStar(2)">&#9733;</div>
+        <div class="star" onclick="rateStar(3)">&#9733;</div>
+        <div class="star" onclick="rateStar(4)">&#9733;</div>
+        <div class="star" onclick="rateStar(5)">&#9733;</div>
       </div>
       <button class="feedback-send" onclick="sendFeedback()">Submit</button>
     </div>
   </div>
 </div>
 
-<!-- Detail modal -->
+<!-- Modal -->
 <div class="modal-overlay" id="modal" onclick="if(event.target===this)closeModal()">
   <div class="modal" id="modalContent"></div>
 </div>
 
 <script>
 const API = 'http://localhost:5000';
-let currentSession = null;
-let currentRating  = 0;
-let currentResults = [];
-const GUEST_LIMIT  = 2;
-// Reset guest count if user is logged in
-const isLoggedIn   = !!localStorage.getItem('aits_token');
-let guestCount     = isLoggedIn ? 0 : parseInt(sessionStorage.getItem('guestCount') || '0');
+let currentSession = null, currentRating = 0, currentResults = [];
+const GUEST_LIMIT = 2;
+const isLoggedIn = !!localStorage.getItem('aits_token');
+let guestCount = isLoggedIn ? 0 : parseInt(sessionStorage.getItem('guestCount') || '0');
 
-// Show auth badge in header
+// Get visitor_type from signed-in user profile (avoids asking again)
+function getProfileVisitorType() {
+  if (!isLoggedIn) return null;
+  const user = JSON.parse(localStorage.getItem('aits_user') || '{}');
+  return user.visitor_type || null;
+}
+
 (function() {
   const badge = document.getElementById('authBadge');
+  if (!badge) return;
   if (isLoggedIn) {
     const user = JSON.parse(localStorage.getItem('aits_user') || '{}');
-    badge.innerHTML = `<span style="font-size:12px;color:rgba(255,255,255,0.8);margin-right:8px">${user.full_name || 'User'}</span>
-      <button onclick="signOut()" style="font-size:11px;background:rgba(255,255,255,0.15);color:#fff;border:1px solid rgba(255,255,255,0.3);padding:4px 12px;border-radius:99px;cursor:pointer;font-family:inherit">Sign Out</button>`;
+    badge.innerHTML = '<span style="font-size:12px;color:rgba(255,255,255,0.8);margin-right:6px">' + (user.full_name || 'User') + '</span>' +
+      '<button onclick="signOut()" style="font-size:11px;background:rgba(255,255,255,0.15);color:#fff;border:1px solid rgba(255,255,255,0.3);padding:3px 11px;border-radius:99px;cursor:pointer;font-family:inherit">Sign Out</button>';
   } else {
-    badge.innerHTML = `<a href="http://localhost:5000/user-login" style="font-size:11px;background:rgba(201,168,76,0.2);color:#C9A84C;border:1px solid rgba(201,168,76,0.35);padding:4px 12px;border-radius:99px;text-decoration:none">Sign In</a>`;
+    badge.innerHTML = '<a href="http://localhost:5000/user-login" style="font-size:11px;background:rgba(201,168,76,0.2);color:#C9A84C;border:1px solid rgba(201,168,76,0.35);padding:3px 11px;border-radius:99px;text-decoration:none">Sign In</a>';
   }
 })();
 
@@ -770,83 +350,185 @@ function signOut() {
   window.location.reload();
 }
 
-function showSignInWall() {
-  window.location.href = 'http://localhost:5000/user-login';
+function newSearch() {
+  document.getElementById('chatInput').focus();
+  document.getElementById('newSearchBtn').style.display = 'none';
+  switchInputTab('chat');
+  addMsg('bot', 'Sure! Tell me about your next trip.',
+    [{label:'Guide me',text:'guide'},{label:'Wildlife',text:'wildlife safari budget 100 2 days'},{label:'Relaxation',text:'lake relaxation 50 dollars 1 day'}]);
 }
 
-function resetGuest() {
-  guestCount = 0;
-  sessionStorage.setItem('guestCount', '0');
+const CONV = { step: null, data: {} };
+const INTEREST_LABELS = {
+  wildlife:'Wildlife', nature:'Nature', adventure:'Adventure',
+  historical:'Historical', cultural:'Cultural', relaxation:'Relaxation',
+  'eco-tourism':'Eco-tourism', MICE:'MICE'
+};
+
+function startGuided() {
+  CONV.step = 'interests'; CONV.data = {};
+  setTimeout(function() {
+    addMsg('bot',
+      'Muraho! Let\'s find your perfect Rwanda destination together!<br><br>' +
+      '<strong>What kind of experiences excite you most?</strong><br>' +
+      '<small style="color:#888">You can pick more than one!</small>',
+      [{label:'Wildlife',text:'wildlife'},{label:'Nature',text:'nature'},
+       {label:'Adventure',text:'adventure'},{label:'Historical',text:'historical'},
+       {label:'Cultural',text:'cultural'},{label:'Relaxation',text:'relaxation'},
+       {label:'Eco-tourism',text:'eco-tourism'},{label:'MICE',text:'MICE'}]
+    );
+  }, 300);
 }
 
-// ── Chat logic ────────────────────────────────────────────────────────────
-function autoResize(el) {
-  el.style.height = 'auto';
-  el.style.height = Math.min(el.scrollHeight, 100) + 'px';
-}
-
-function sendChip(text) {
-  document.getElementById('chatInput').value = text;
-  sendMessage();
-}
-
-function addMsg(role, html, chips = []) {
-  const msgs = document.getElementById('chatMessages');
-  const div  = document.createElement('div');
-  div.className = `msg ${role}`;
-  const avatar = role === 'bot' ? 'AI' : 'You';
-  div.innerHTML = `
-    <div class="msg-avatar ${role}">${avatar}</div>
-    <div>
-      <div class="msg-bubble">${html}</div>
-      ${chips.length ? `<div class="chip-row">${chips.map(c=>`<div class="chip" onclick="sendChip('${c.text}')">${c.label}</div>`).join('')}</div>` : ''}
-    </div>`;
-  if (role === 'user') div.innerHTML = `<div class="msg-avatar user">You</div><div><div class="msg-bubble">${html}</div></div>`;
-  msgs.appendChild(div);
-  msgs.scrollTop = msgs.scrollHeight;
-}
-
-function showTyping() {
-  const msgs = document.getElementById('chatMessages');
-  const el   = document.createElement('div');
-  el.className = 'msg bot';
-  el.id = 'typing';
-  el.innerHTML = `<div class="msg-avatar bot">AI</div><div class="typing-dot"><span></span><span></span><span></span></div>`;
-  msgs.appendChild(el);
-  msgs.scrollTop = msgs.scrollHeight;
-}
-
-function hideTyping() {
-  const el = document.getElementById('typing');
-  if (el) el.remove();
-}
-
-async function sendMessage() {
-  const input = document.getElementById('chatInput');
-  const text  = input.value.trim();
-  if (!text) return;
-
-  // Guest limit check — redirect to login after 2 searches
-  if (!isLoggedIn && guestCount >= GUEST_LIMIT) {
-    window.location.href = 'http://localhost:5000/user-login';
-    return;
+function handleGuidedInput(text) {
+  var t = text.trim().toLowerCase();
+  if (CONV.step === 'interests') {
+    var known = ['wildlife','nature','adventure','historical','cultural','relaxation','eco-tourism','mice'];
+    var found = known.filter(function(k){ return t.includes(k); });
+    CONV.data.interests = found.length ? found : [t];
+    var labels = CONV.data.interests.map(function(i){ return INTEREST_LABELS[i] || i; }).join(', ');
+    CONV.step = 'budget';
+    setTimeout(function() {
+      addMsg('bot',
+        'Great choices! ' + labels + ' - Rwanda has amazing spots for that.<br><br>' +
+        '<strong>What is your budget per person (USD)?</strong>',
+        [{label:'Under $30',text:'30'},{label:'$50',text:'50'},{label:'$100',text:'100'},{label:'$150',text:'150'},{label:'$200+',text:'200'}]
+      );
+    }, 400);
+    return true;
   }
-
-  if (!isLoggedIn) {
-    guestCount++;
-    sessionStorage.setItem('guestCount', guestCount);
+  if (CONV.step === 'budget') {
+    var m = t.match(/\d+/);
+    CONV.data.budget = m ? parseFloat(m[0]) : 100;
+    var msg = CONV.data.budget <= 20 ? 'No worries - Rwanda has beautiful low-cost gems!'
+      : CONV.data.budget <= 50 ? 'Great budget - plenty of wonderful options!'
+      : 'With that budget, you can experience Rwanda finest!';
+    CONV.step = 'days';
+    setTimeout(function() {
+      addMsg('bot', msg + '<br><br><strong>How many days is your trip?</strong>',
+        [{label:'1 day',text:'1'},{label:'2 days',text:'2'},{label:'3 days',text:'3'},{label:'5+ days',text:'5'}]
+      );
+    }, 400);
+    return true;
   }
+  if (CONV.step === 'days') {
+    var m = t.match(/\d+/);
+    CONV.data.days = m ? parseInt(m[0]) : 1;
+    var msg = CONV.data.days === 1 ? 'A full day of adventure - let\'s make it count!'
+      : 'A ' + CONV.data.days + '-day trip - perfect for a deeper experience!';
+    CONV.step = 'party';
+    setTimeout(function() {
+      addMsg('bot', msg + '<br><br><strong>How many people are travelling?</strong>',
+        [{label:'Just me (solo)',text:'1'},{label:'2 (couple)',text:'2'},{label:'3-5 (group)',text:'4'},{label:'Family (6+)',text:'6'}]
+      );
+    }, 400);
+    return true;
+  }
+  if (CONV.step === 'party') {
+    var m = t.match(/\d+/);
+    CONV.data.party = m ? parseInt(m[0]) : 1;
+    var msg = CONV.data.party === 1 ? 'Solo travel in Rwanda is incredibly rewarding!'
+      : 'Travelling with ' + CONV.data.party + ' people - great for shared memories!';
+    CONV.step = 'season';
+    setTimeout(function() {
+      addMsg('bot', msg + '<br><br><strong>When are you visiting Rwanda?</strong>',
+        [{label:'Dry season (Jun-Sep, Jan-Feb)',text:'dry'},{label:'Rainy season (Mar-May, Oct-Nov)',text:'rainy'},{label:'Not sure',text:'dry'}]
+      );
+    }, 400);
+    return true;
+  }
+  if (CONV.step === 'season') {
+    CONV.data.season = t.includes('rain') ? 'rainy' : 'dry';
+    var msg = CONV.data.season === 'dry' ? 'Dry season is perfect for wildlife and outdoor activities!'
+      : 'Rainy season brings lush green landscapes - stunning for nature lovers!';
+    CONV.step = 'accom';
+    setTimeout(function() {
+      addMsg('bot', msg + '<br><br><strong>Will you need overnight accommodation?</strong>',
+        [{label:'Yes, I need a place to stay',text:'yes'},{label:'No, day trip only',text:'no'}]
+      );
+    }, 400);
+    return true;
+  }
+  if (CONV.step === 'accom') {
+    CONV.data.accom = (t.includes('yes') || t.includes('need') || t.includes('stay')) ? 'Yes' : 'No';
+    var profileVT = getProfileVisitorType();
+    if (profileVT) {
+      // Signed-in: use profile visitor_type, skip the question
+      CONV.data.visitor_type = profileVT;
+      CONV.step = null;
+      var labels = CONV.data.interests.map(function(i){ return INTEREST_LABELS[i] || i; }).join(', ');
+      var vtLabel = profileVT === 'domestic' ? 'Local (Rwanda)' : profileVT === 'regional' ? 'East Africa' : 'International';
+      setTimeout(function() {
+        addMsg('bot',
+          'Great! Searching for the best destinations for you...<br><br>' +
+          '<small style="color:#888">' + labels + ' | $' + CONV.data.budget +
+          ' | ' + CONV.data.days + ' day' + (CONV.data.days > 1 ? 's' : '') +
+          ' | ' + (CONV.data.party || 1) + ' person' + ((CONV.data.party || 1) > 1 ? 's' : '') +
+          ' | ' + (CONV.data.season === 'dry' ? 'Dry' : 'Rainy') + ' season' +
+          ' | ' + vtLabel + '</small>'
+        );
+      }, 300);
+      fireRecommendation({
+        budget_max: CONV.data.budget, duration_days: CONV.data.days,
+        interests: CONV.data.interests, accommodation: CONV.data.accom,
+        season: CONV.data.season, party_size: CONV.data.party || 1,
+        visitor_type: profileVT, top_n: 6
+      });
+    } else {
+      // Guest: ask visitor_type as before
+      CONV.step = 'visitor_type';
+      setTimeout(function() {
+        addMsg('bot',
+          'Almost there! One last question.<br><br>' +
+          '<strong>What type of traveller are you?</strong>',
+          [{label:'Local (Rwanda resident)',text:'local'},{label:'East Africa (Kenya, Uganda, Tanzania...)',text:'regional'},{label:'International (outside East Africa)',text:'international'}]
+        );
+      }, 300);
+    }
+    return true;
+  }
+  if (CONV.step === 'visitor_type') {
+    if (t.includes('local') || t.includes('rwanda') || t.includes('domestic')) {
+      CONV.data.visitor_type = 'domestic';
+    } else if (t.includes('east') || t.includes('regional') || t.includes('kenya') || t.includes('uganda') || t.includes('tanzania')) {
+      CONV.data.visitor_type = 'regional';
+    } else {
+      CONV.data.visitor_type = 'international';
+    }
+    CONV.step = null;
+    var labels = CONV.data.interests.map(function(i){ return INTEREST_LABELS[i] || i; }).join(', ');
+    setTimeout(function() {
+      addMsg('bot',
+        'Perfect! Searching for the best destinations for you...<br><br>' +
+        '<small style="color:#888">' + labels + ' | $' + CONV.data.budget +
+        ' | ' + CONV.data.days + ' day' + (CONV.data.days > 1 ? 's' : '') +
+        ' | ' + (CONV.data.party || 1) + ' person' + ((CONV.data.party || 1) > 1 ? 's' : '') +
+        ' | ' + (CONV.data.season === 'dry' ? 'Dry' : 'Rainy') + ' season</small>'
+      );
+    }, 300);
+    fireRecommendation({
+      budget_max: CONV.data.budget, duration_days: CONV.data.days,
+      interests: CONV.data.interests, accommodation: CONV.data.accom,
+      season: CONV.data.season, party_size: CONV.data.party || 1,
+      visitor_type: CONV.data.visitor_type || 'international', top_n: 6
+    });
+    return true;
+  }
+  return false;
+}
 
-  input.value = '';
-  input.style.height = 'auto';
-  addMsg('user', text);
+async function fireRecommendation(params) {
+  // Always use profile visitor_type for signed-in users
+  var profileVT = getProfileVisitorType();
+  if (profileVT) params.visitor_type = profileVT;
   showTyping();
-
+  if (!isLoggedIn && guestCount >= GUEST_LIMIT) {
+    hideTyping(); window.location.href = 'http://localhost:5000/user-login'; return;
+  }
+  if (!isLoggedIn) { guestCount++; sessionStorage.setItem('guestCount', guestCount); }
   try {
-    const res  = await fetch(`${API}/recommend`, {
-      method: 'POST',
-      headers: {'Content-Type':'application/json'},
-      body: JSON.stringify({text, top_n: 6}),
+    const res = await fetch(API + '/recommend', {
+      method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(params)
     });
     const data = await res.json();
     hideTyping();
@@ -854,181 +536,368 @@ async function sendMessage() {
     currentResults = data.recommendations || [];
     showResults(data);
     addBotReply(data);
-  } catch (e) {
+  } catch(e) {
     hideTyping();
-    addMsg('bot', `Sorry, I couldn't connect to the recommendation engine. Please make sure the API is running.<br><br><small style="color:#888">Error: ${e.message}</small>`);
+    addMsg('bot', 'Sorry, could not connect to the recommendation engine. Error: ' + e.message);
+  }
+}
+
+function switchInputTab(tab) {
+  const isForm = tab === 'form';
+  document.getElementById('chatMessages').style.display = isForm ? 'none' : '';
+  document.getElementById('chatInputRow').style.display = isForm ? 'none' : '';
+  document.getElementById('quickForm').classList.toggle('active', isForm);
+  document.getElementById('tabChat').classList.toggle('active', !isForm);
+  document.getElementById('tabForm').classList.toggle('active', isForm);
+}
+
+function toggleInterest(el) { el.classList.toggle('selected'); }
+
+// Pre-fill quick form visitor_type from profile when signed in
+document.addEventListener('DOMContentLoaded', function() {
+  var profileVT = getProfileVisitorType();
+  var sel = document.getElementById('qfVisitorType');
+  if (profileVT && sel) {
+    sel.value = profileVT;
+    sel.disabled = true;
+    sel.style.background = '#f0f7f2';
+    sel.style.borderColor = '#2D8653';
+    sel.style.color = '#1B5E35';
+    sel.style.cursor = 'not-allowed';
+    sel.style.opacity = '0.85';
+    var lbl = sel.closest('.qf-group').querySelector('.qf-label');
+    lbl.innerHTML = 'Traveller type <span style="font-size:10px;background:#E8F5EC;color:#1B5E35;border:1px solid #2D8653;border-radius:99px;padding:1px 7px;margin-left:4px;font-weight:400">from your profile</span>';
+  }
+});
+
+async function submitForm() {
+  const budget = parseFloat(document.getElementById('qfBudget').value) || 150;
+  const days   = parseInt(document.getElementById('qfDays').value) || 1;
+  const party  = parseInt(document.getElementById('qfParty').value) || 1;
+  const season = document.getElementById('qfSeason').value;
+  const accom  = document.getElementById('qfAccom').value;
+  const travel = document.getElementById('qfTravel').value;
+  const visitor_type = getProfileVisitorType() || (document.getElementById('qfVisitorType') ? document.getElementById('qfVisitorType').value : 'international');
+  const interests = [...document.querySelectorAll('.qf-interest.selected')].map(el => el.dataset.val);
+  if (!interests.length) { alert('Please select at least one interest.'); return; }
+  const summary = interests.join(', ') + ' - $' + budget + ' budget, ' + days + ' day' + (days > 1 ? 's' : '') +
+    ', party of ' + party + ', ' + season + ' season, accommodation: ' + (accom === 'Yes' ? 'yes' : 'no');
+  switchInputTab('chat');
+  addMsg('user', summary);
+  fireRecommendation({ budget_min: 0, budget_max: budget, duration_days: days, interests, accommodation: accom, travel_means: travel, season, party_size: party, visitor_type: visitor_type, top_n: 6 });
+}
+
+function autoResize(el) { el.style.height = 'auto'; el.style.height = Math.min(el.scrollHeight, 90) + 'px'; }
+function sendChip(text) { document.getElementById('chatInput').value = text; sendMessage(); }
+
+function addMsg(role, html, chips) {
+  chips = chips || [];
+  const msgs = document.getElementById('chatMessages');
+  const div = document.createElement('div');
+  div.className = 'msg ' + role;
+  if (role === 'user') {
+    div.innerHTML = '<div class="msg-avatar user">You</div><div><div class="msg-bubble">' + html + '</div></div>';
+  } else {
+    div.innerHTML = '<div class="msg-avatar bot">AI</div><div><div class="msg-bubble">' + html + '</div>' +
+      (chips.length ? '<div class="chip-row">' + chips.map(function(c) {
+        return '<div class="chip" onclick="sendChip(\'' + c.text.replace(/'/g, "\\'") + '\')">' + c.label + '</div>';
+      }).join('') + '</div>' : '') + '</div>';
+  }
+  msgs.appendChild(div);
+  msgs.scrollTop = msgs.scrollHeight;
+}
+
+function showTyping() {
+  const msgs = document.getElementById('chatMessages');
+  const el = document.createElement('div');
+  el.className = 'msg bot'; el.id = 'typing';
+  el.innerHTML = '<div class="msg-avatar bot">AI</div><div class="typing-dot"><span></span><span></span><span></span></div>';
+  msgs.appendChild(el); msgs.scrollTop = msgs.scrollHeight;
+}
+function hideTyping() { const el = document.getElementById('typing'); if (el) el.remove(); }
+
+async function sendMessage() {
+  const input = document.getElementById('chatInput');
+  const text = input.value.trim();
+  if (!text) return;
+  input.value = ''; input.style.height = 'auto';
+  if (CONV.step !== null) { addMsg('user', text); handleGuidedInput(text); return; }
+  addMsg('user', text);
+  const hasDetails = /\$\d+|\d+\s*usd|\d+\s*day|budget|wildlife|nature|history|culture|relax|adventure|gorilla|lake|safari/i.test(text);
+  if (!hasDetails) { startGuided(); return; }
+  if (!isLoggedIn && guestCount >= GUEST_LIMIT) { window.location.href = 'http://localhost:5000/user-login'; return; }
+  if (!isLoggedIn) { guestCount++; sessionStorage.setItem('guestCount', guestCount); }
+  showTyping();
+  try {
+    const res = await fetch(API + '/recommend', {
+      method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({text, top_n: 6})
+    });
+    const data = await res.json();
+    hideTyping();
+    currentSession = data.session_id;
+    currentResults = data.recommendations || [];
+    showResults(data); addBotReply(data);
+  } catch(e) {
+    hideTyping();
+    addMsg('bot', 'Sorry, could not connect to the recommendation engine. Error: ' + e.message);
   }
 }
 
 function addBotReply(data) {
   const results = data.recommendations || [];
   if (!results.length) {
-    addMsg('bot', "I couldn't find matching attractions. Could you share more details about your interests or budget?");
-    return;
+    addMsg('bot', "I couldn\'t find matching attractions. Let me ask you a few questions!");
+    setTimeout(startGuided, 500); return;
   }
   const top = results[0];
   const remaining = GUEST_LIMIT - guestCount;
   const limitNote = isLoggedIn ? ''
     : remaining <= 0
-      ? `<br><br><small style="color:#C9A84C">⚠️ This was your last free search. <a href="http://localhost:5000/user-login" style="color:#0A2E1A;font-weight:500">Sign in</a> for unlimited access.</small>`
-      : `<br><br><small style="color:#888">${remaining} free search${remaining !== 1 ? 'es' : ''} remaining. <a href="http://localhost:5000/user-login" style="color:#0A2E1A">Sign in</a> for unlimited.</small>`;
-  addMsg('bot',
-    `I found <strong>${results.length} great destinations</strong> for you! My top pick is <strong>${top.name}</strong> in ${top.province} — a ${top.category.toLowerCase()} attraction with a ${top.suitability_score}% suitability score.<br><br>Click any card on the right to explore details.${limitNote}`,
-    [{label:"Refine search", text:"I prefer something with a smaller budget"},{label:"More wildlife", text:"Show me more wildlife and nature options"},{label:"Budget options", text:"Show me free or low-cost attractions under $30"}]
+      ? '<br><br><small style="color:#C9A84C">Last free search. <a href="http://localhost:5000/user-login" style="color:#0A2E1A;font-weight:500">Sign in</a> for unlimited.</small>'
+      : '<br><br><small style="color:#888">' + remaining + ' free search' + (remaining !== 1 ? 'es' : '') + ' remaining. <a href="http://localhost:5000/user-login" style="color:#0A2E1A">Sign in</a> for unlimited.</small>';
+  const query = data.query || {};
+  const budgetMax = query.budget_max || 0;
+  const interests = (query.interests || []).map(function(i){ return i.toLowerCase(); });
+
+  // Detect interest mismatch — results don't match what was asked
+  const exactMatches = results.filter(function(r) {
+    return interests.length === 0 || r.interest_tags.some(function(t){
+      return interests.includes(t.toLowerCase());
+    });
+  });
+  const hasInterestMismatch = interests.length > 0 && exactMatches.length === 0;
+  const hasPartialMismatch  = interests.length > 0 && exactMatches.length > 0 && exactMatches.length < results.length;
+
+  // Detect budget mismatch — all results are over budget
+  const overBudgetResults = budgetMax > 0
+    ? results.filter(function(r){ return r.cost_low_usd > budgetMax; })
+    : [];
+  const allOverBudget = budgetMax > 0 && overBudgetResults.length === results.length;
+  const cheapest = allOverBudget
+    ? results.slice().sort(function(a,b){ return a.cost_low_usd - b.cost_low_usd; })[0]
+    : null;
+
+  // Build feedback notes
+  var mismatchNote = '';
+  if (hasInterestMismatch && allOverBudget) {
+    mismatchNote = '<br><br>⚠️ <small style="color:#C9A84C"><strong>No ' + interests.join('/') +
+      ' attractions found within your $' + budgetMax + ' budget.</strong> ' +
+      'The closest option starts at <strong>$' + results[0].cost_low_usd + '</strong>. ' +
+      'Try increasing your budget or explore these alternatives.</small>';
+  } else if (hasInterestMismatch) {
+    mismatchNote = '<br><br>⚠️ <small style="color:#C9A84C"><strong>No exact ' + interests.join('/') +
+      ' matches found.</strong> Showing the best available alternatives — ' +
+      'try adjusting your interests or budget.</small>';
+  } else if (allOverBudget) {
+    mismatchNote = '<br><br>⚠️ <small style="color:#C9A84C"><strong>All results are above your $' +
+      budgetMax + ' budget.</strong> The most affordable option is <strong>' + cheapest.name +
+      '</strong> from <strong>$' + cheapest.cost_low_usd + '</strong>.</small>';
+  } else if (hasPartialMismatch) {
+    mismatchNote = '<br><br><small style="color:#888">Only <strong>' + exactMatches.length + '</strong> of ' +
+      results.length + ' results exactly match <em>' + interests.join('/') + '</em> within your budget.</small>';
+  }
+
+  var mainMsg;
+  if (hasInterestMismatch || allOverBudget) {
+    mainMsg = 'Here are the closest destinations I could find, though they don\'t perfectly match your criteria.' + mismatchNote;
+  } else {
+    mainMsg = 'I found <strong>' + results.length + ' great destinations</strong> for you! My top pick is <strong>' +
+      top.name + '</strong> in ' + top.province + ' — a ' + top.category.toLowerCase() +
+      ' attraction with a ' + top.suitability_score + '% suitability score.<br><br>' +
+      'Click any card on the right to explore details.' + mismatchNote;
+  }
+
+  addMsg('bot', mainMsg + limitNote,
+    [{label:'Adjust budget',text:'Show me options with a higher budget of $100'},
+     {label:'More ' + (interests[0] || 'wildlife'),text:'Show me more ' + (interests[0] || 'wildlife') + ' options'},
+     {label:'Free attractions',text:'Show me free or low-cost attractions under $20'}]
   );
 }
 
-// ── Results rendering ─────────────────────────────────────────────────────
-function catColor(cat) {
-  const map = {Wildlife:'#1B5E35',Nature:'#1B5E35',Historical:'#7B4F2E',Cultural:'#4F2E7B',Relaxation:'#2E4F7B'};
-  return map[cat] || '#555';
-}
-
 function showResults(data) {
-  const body  = document.getElementById('resultsBody');
+  const body = document.getElementById('resultsBody');
   const count = document.getElementById('resultsCount');
-  const meta  = document.getElementById('resultsMeta');
-  const fb    = document.getElementById('feedbackBar');
-
+  const meta = document.getElementById('resultsMeta');
+  const fb = document.getElementById('feedbackBar');
   const results = data.recommendations || [];
-  count.textContent = `${results.length} matches`;
-  count.style.display = 'block';
-  meta.textContent = `Based on your preferences · Hybrid AI model`;
+  count.textContent = results.length + ' matches'; count.style.display = 'block';
+  const nsb = document.getElementById('newSearchBtn'); if (nsb) nsb.style.display = 'block';
+  const dlb = document.getElementById('downloadBtn'); if (dlb) dlb.style.display = 'block';
+  const shb = document.getElementById('shareBtn'); if (shb) shb.style.display = 'block';
+  meta.textContent = 'Based on your preferences - Hybrid AI model';
   fb.style.display = 'flex';
-
-  body.innerHTML = `<div class="cards-grid"></div>`;
+  body.innerHTML = '<div class="cards-grid"></div>';
   const grid = body.querySelector('.cards-grid');
-
-  results.forEach((r, i) => {
+  const query = data.query || {};
+  const budgetMax = query.budget_max || 0;
+  const qInterests = (query.interests || []).map(function(i){ return i.toLowerCase(); });
+  results.forEach(function(r, i) {
     const card = document.createElement('div');
-    card.className = 'card';
-    card.style.animationDelay = (i * 0.07) + 's';
-    card.onclick = () => openModal(r);
+    card.className = 'card'; card.style.animationDelay = (i * 0.07) + 's';
+    card.onclick = (function(rec) { return function() { openModal(rec); }; })(r);
+    const acts = r.activities.slice(0, 3).map(function(a) { return '<span class="activity-tag">' + a + '</span>'; }).join('');
+    const reasons = r.matched_reasons.slice(0, 2).map(function(rs) { return '<div class="reason">' + rs + '</div>'; }).join('');
 
-    const acts = r.activities.slice(0, 3).map(a => `<span class="activity-tag">${a}</span>`).join('');
-    const reasons = r.matched_reasons.slice(0,2).map(reason => `<div class="reason">${reason}</div>`).join('');
+    // Mismatch badges
+    const isOverBudget = budgetMax > 0 && r.cost_low_usd > budgetMax;
+    const isInterestMismatch = qInterests.length > 0 && !r.interest_tags.some(function(t){
+      return qInterests.includes(t.toLowerCase());
+    });
+    var mismatchBadge = '';
+    if (isOverBudget && isInterestMismatch) {
+      mismatchBadge = '<div style="font-size:11px;color:#C9A84C;background:#FDF6E3;border:1px solid #e8d5a0;border-radius:6px;padding:4px 8px;margin-bottom:7px">&#9888;&#65039; Over budget &amp; different category &#8212; closest available</div>';
+    } else if (isOverBudget) {
+      mismatchBadge = '<div style="font-size:11px;color:#C9A84C;background:#FDF6E3;border:1px solid #e8d5a0;border-radius:6px;padding:4px 8px;margin-bottom:7px">&#128176; Above your $' + budgetMax + ' budget &#8212; starts at $' + r.cost_low_usd + '</div>';
+    } else if (isInterestMismatch) {
+      mismatchBadge = '<div style="font-size:11px;color:#767676;background:#f5f5f5;border:1px solid #e0e0e0;border-radius:6px;padding:4px 8px;margin-bottom:7px">&#128260; Alternative &#8212; no exact ' + qInterests.join('/') + ' match in budget</div>';
+    }
 
-    card.innerHTML = `
-      <div class="card-rank-bar rank-${r.rank}"></div>
-      <div class="card-body">
-        <div class="card-top">
-          <div>
-            <div class="card-name">${r.name}</div>
-            <div class="card-province">${r.province} · ${r.district}</div>
-          </div>
-          <div class="score-circle ${r.rank===1?'rank-1':''}">
-            <div class="score-num">${r.suitability_score}</div>
-            <div class="score-pct">%</div>
-          </div>
-        </div>
-        <span class="card-category cat-${r.category}">${r.category}</span>
-        <div class="card-desc">${r.description}</div>
-        <div class="card-activities">${acts}</div>
-        <div class="reasons">${reasons}</div>
-        <div class="score-breakdown">
-          <div class="score-bar-item">
-            <div class="score-bar-label"><span>Content</span><span>${r.cbf_score}%</span></div>
-            <div class="score-bar-track"><div class="score-bar-fill cbf" style="width:${r.cbf_score}%"></div></div>
-          </div>
-          <div class="score-bar-item">
-            <div class="score-bar-label"><span>Profile</span><span>${r.rf_score}%</span></div>
-            <div class="score-bar-track"><div class="score-bar-fill rf" style="width:${r.rf_score}%"></div></div>
-          </div>
-          <div class="score-bar-item">
-            <div class="score-bar-label"><span>Similar</span><span>${r.knn_score}%</span></div>
-            <div class="score-bar-track"><div class="score-bar-fill knn" style="width:${r.knn_score}%"></div></div>
-          </div>
-        </div>
-        <div class="card-footer">
-          <div class="card-cost">From <strong>$${r.cost_low_usd}</strong><span style="color:#aaa"> – $${r.cost_high_usd}</span></div>
-          <div class="card-duration">${r.min_duration_hrs}–${r.max_duration_hrs} hrs</div>
-        </div>
-      </div>`;
+    card.innerHTML = '<div class="card-rank-bar rank-' + r.rank + '"></div><div class="card-body">' +
+      '<div class="card-top"><div><div class="card-name">' + r.name + '</div><div class="card-province">' + r.province + ' &middot; ' + r.district + '</div></div>' +
+      '<div class="score-circle ' + (r.rank === 1 ? 'rank-1' : '') + '"><div class="score-num">' + r.suitability_score + '</div><div class="score-pct">%</div></div></div>' +
+      '<span class="card-category cat-' + r.category + '">' + r.category + '</span>' +
+      mismatchBadge +
+      '<div class="card-desc">' + r.description + '</div>' +
+      '<div class="card-activities">' + acts + '</div>' +
+      '<div class="reasons">' + reasons + '</div>' +
+      '<div class="score-breakdown">' +
+        '<div class="score-bar-item"><div class="score-bar-label"><span>Content</span><span>' + r.cbf_score + '%</span></div><div class="score-bar-track"><div class="score-bar-fill cbf" style="width:' + r.cbf_score + '%"></div></div></div>' +
+        '<div class="score-bar-item"><div class="score-bar-label"><span>Profile</span><span>' + r.rf_score + '%</span></div><div class="score-bar-track"><div class="score-bar-fill rf" style="width:' + r.rf_score + '%"></div></div></div>' +
+        '<div class="score-bar-item"><div class="score-bar-label"><span>Similar</span><span>' + r.knn_score + '%</span></div><div class="score-bar-track"><div class="score-bar-fill knn" style="width:' + r.knn_score + '%"></div></div></div>' +
+      '</div>' +
+      (function() {
+      var isDry    = r.season === 'dry';
+      var hasDisc  = r.discounted_low !== r.cost_low_usd && r.cost_low_usd > 0;
+      var isPeak   = isDry && r.discounted_low > r.cost_low_usd;
+      var isDisc   = !isDry && r.discounted_low < r.cost_low_usd && r.cost_low_usd > 0;
+      var pct      = r.cost_low_usd > 0 ? Math.round(Math.abs(r.discounted_low - r.cost_low_usd) / r.cost_low_usd * 100) : 0;
+
+      var seasonBadge = '';
+      if (isPeak && pct > 0) {
+        seasonBadge = '<span style="font-size:10px;background:#FDF6E3;color:#C9A84C;border:1px solid #e8d5a0;border-radius:4px;padding:1px 6px;margin-left:5px">&#128200; +' + pct + '% peak</span>';
+      } else if (isDisc && pct > 0) {
+        seasonBadge = '<span style="font-size:10px;background:#E8F5EC;color:#1B5E35;border:1px solid #2D8653;border-radius:4px;padding:1px 6px;margin-left:5px">&#127381; ' + pct + '% off</span>';
+      }
+
+      var priceDisplay;
+      if (r.cost_low_usd === 0) {
+        priceDisplay = '<strong>Free</strong>';
+      } else if (hasDisc) {
+        priceDisplay = '<span style="text-decoration:line-through;color:#aaa;font-size:11px">$' + r.cost_low_usd + '</span> <strong style="color:' + (isDisc ? '#1B5E35' : '#C9A84C') + '">$' + r.discounted_low + '</strong>' + seasonBadge;
+      } else {
+        priceDisplay = 'From <strong>$' + r.cost_low_usd + '</strong><span style="color:#aaa"> &#8211; $' + r.cost_high_usd + '</span>';
+      }
+
+      var tipHtml = r.seasonal_tip ? '<div style="font-size:10.5px;color:#4A4A4A;background:' + (isDry ? '#FDF6E3' : '#EEF5FF') + ';border-radius:5px;padding:4px 8px;margin-top:6px;line-height:1.4">' + (isDry ? '&#9728;&#65039; ' : '&#127783;&#65039; ') + r.seasonal_tip + '</div>' : '';
+
+      return '<div class="card-footer" style="flex-direction:column;align-items:flex-start;gap:4px">' +
+        '<div style="display:flex;justify-content:space-between;width:100%;align-items:center">' +
+        '<div class="card-cost">' + priceDisplay + '</div>' +
+        '<div class="card-duration">' + r.min_duration_hrs + '&#8211;' + r.max_duration_hrs + ' hrs</div></div>' +
+        tipHtml + '</div>';
+    })() +
+      '</div>';
     grid.appendChild(card);
   });
 }
 
-// ── Modal ─────────────────────────────────────────────────────────────────
 function openModal(r) {
-  const acts = r.activities.map(a=>`<div class="modal-act">${a}</div>`).join('');
-  const tags = r.interest_tags.map(t=>`<div class="modal-act" style="background:#f5f0ff;color:#4F2E7B">${t}</div>`).join('');
-  const reasons = r.matched_reasons.map(rs=>`<div class="reason" style="margin-bottom:5px">${rs}</div>`).join('');
-
-  document.getElementById('modalContent').innerHTML = `
-    <div class="modal-header">
-      <div>
-        <div class="modal-title">${r.name}</div>
-        <div style="font-size:12px;color:var(--text-soft);margin-top:3px">${r.province} · ${r.district} · ${r.category}</div>
-      </div>
-      <button class="modal-close" onclick="closeModal()">✕</button>
-    </div>
-    <div class="modal-body">
-      <div class="modal-section">
-        <div class="modal-section-label">About</div>
-        <div class="modal-desc">${r.description}</div>
-        <div style="font-size:12px;color:var(--text-soft);margin-top:6px">${r.location_desc}</div>
-      </div>
-      <div class="modal-stats">
-        <div class="modal-stat">
-          <div class="modal-stat-val">${r.suitability_score}%</div>
-          <div class="modal-stat-lbl">Suitability score</div>
-        </div>
-        <div class="modal-stat">
-          <div class="modal-stat-val">$${r.cost_low_usd} – $${r.cost_high_usd}</div>
-          <div class="modal-stat-lbl">Estimated cost</div>
-        </div>
-        <div class="modal-stat">
-          <div class="modal-stat-val">${r.min_duration_hrs} – ${r.max_duration_hrs} hrs</div>
-          <div class="modal-stat-lbl">Visit duration</div>
-        </div>
-        <div class="modal-stat">
-          <div class="modal-stat-val">Rank #${r.rank}</div>
-          <div class="modal-stat-lbl">Match ranking</div>
-        </div>
-      </div>
-      <div class="modal-section" style="margin-top:14px">
-        <div class="modal-section-label">Activities</div>
-        <div class="modal-activities">${acts}</div>
-      </div>
-      <div class="modal-section">
-        <div class="modal-section-label">Interest tags</div>
-        <div class="modal-activities">${tags}</div>
-      </div>
-      <div class="modal-section">
-        <div class="modal-section-label">Why this matches you</div>
-        ${reasons}
-      </div>
-      <div style="margin-top:4px;padding:10px 12px;background:var(--sand);border-radius:8px;font-size:11.5px;color:var(--text-soft)">
-        AI-generated suggestion. Not a guaranteed travel plan.
-      </div>
-    </div>`;
+  const acts = r.activities.map(function(a) { return '<div class="modal-act">' + a + '</div>'; }).join('');
+  const tags = r.interest_tags.map(function(t) { return '<div class="modal-act" style="background:#f5f0ff;color:#4F2E7B">' + t + '</div>'; }).join('');
+  const reasons = r.matched_reasons.map(function(rs) { return '<div class="reason" style="margin-bottom:4px">' + rs + '</div>'; }).join('');
+  document.getElementById('modalContent').innerHTML =
+    '<div class="modal-header"><div><div class="modal-title">' + r.name + '</div><div style="font-size:12px;color:var(--text-soft);margin-top:3px">' + r.province + ' &middot; ' + r.district + ' &middot; ' + r.category + '</div></div><button class="modal-close" onclick="closeModal()">&times;</button></div>' +
+    '<div class="modal-body">' +
+      '<div class="modal-section"><div class="modal-section-label">About</div><div class="modal-desc">' + r.description + '</div><div style="font-size:12px;color:var(--text-soft);margin-top:5px">' + r.location_desc + '</div></div>' +
+      '<div class="modal-stats">' +
+        '<div class="modal-stat"><div class="modal-stat-val">' + r.suitability_score + '%</div><div class="modal-stat-lbl">Suitability score</div></div>' +
+        '<div class="modal-stat"><div class="modal-stat-val">$' + r.cost_low_usd + ' - $' + r.cost_high_usd + '</div><div class="modal-stat-lbl">Estimated cost</div></div>' +
+        '<div class="modal-stat"><div class="modal-stat-val">' + r.min_duration_hrs + ' - ' + r.max_duration_hrs + ' hrs</div><div class="modal-stat-lbl">Visit duration</div></div>' +
+        '<div class="modal-stat"><div class="modal-stat-val">Rank #' + r.rank + '</div><div class="modal-stat-lbl">Match ranking</div></div>' +
+      '</div>' +
+      '<div class="modal-section" style="margin-top:12px"><div class="modal-section-label">Activities</div><div class="modal-activities">' + acts + '</div></div>' +
+      '<div class="modal-section"><div class="modal-section-label">Interest tags</div><div class="modal-activities">' + tags + '</div></div>' +
+      '<div class="modal-section"><div class="modal-section-label">Why this matches you</div>' + reasons + '</div>' +
+      '<div style="padding:9px 11px;background:var(--sand);border-radius:8px;font-size:11px;color:var(--text-soft)">AI-generated suggestion. Not a guaranteed travel plan.</div>' +
+      '<div style="margin-top:10px;display:flex;gap:8px">' +
+        '<button onclick="closeModal()" style="flex:1;padding:9px;background:var(--green-deep);color:#fff;border:none;border-radius:8px;font-size:13px;cursor:pointer;font-family:inherit">Close</button>' +
+        '<a href="https://www.google.com/maps/search/' + encodeURIComponent(r.name + ' Rwanda') + '" target="_blank" style="flex:1;padding:9px;background:var(--sand);color:var(--green-deep);border:1px solid var(--border);border-radius:8px;font-size:13px;cursor:pointer;font-family:inherit;text-decoration:none;display:flex;align-items:center;justify-content:center">View on Map</a>' +
+      '</div>' +
+    '</div>';
   document.getElementById('modal').classList.add('open');
 }
+function closeModal() { document.getElementById('modal').classList.remove('open'); }
 
-function closeModal() {
-  document.getElementById('modal').classList.remove('open');
-}
-
-// ── Feedback ──────────────────────────────────────────────────────────────
 function rateStar(n) {
   currentRating = n;
-  document.querySelectorAll('.star').forEach((s,i) => {
-    s.classList.toggle('lit', i < n);
-  });
+  document.querySelectorAll('.star').forEach(function(s, i) { s.classList.toggle('lit', i < n); });
 }
-
 async function sendFeedback() {
-  if (!currentRating) { rateStar(3); }
+  if (!currentRating) rateStar(3);
   try {
-    await fetch(`${API}/feedback`, {
-      method:'POST',
-      headers:{'Content-Type':'application/json'},
-      body: JSON.stringify({session_id: currentSession, rating: currentRating}),
+    await fetch(API + '/feedback', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({session_id: currentSession, rating: currentRating})
     });
   } catch(e) {}
-  document.getElementById('feedbackBar').innerHTML = `
-    <span style="color:var(--green-mid)">Thank you for your feedback! It helps improve future recommendations.</span>`;
+  document.getElementById('feedbackBar').innerHTML = '<span style="color:var(--green-mid)">Thank you for your feedback!</span>';
 }
+
+// FR5.6 — Download recommendations as text file
+function downloadRecommendations() {
+  if (!currentResults || !currentResults.length) return;
+  var lines = ['AITS Rwanda Travel Recommendations', '=' .repeat(40), ''];
+  currentResults.forEach(function(r) {
+    lines.push('#' + r.rank + ' ' + r.name);
+    lines.push('   Category: ' + r.category + ' | Province: ' + r.province);
+    lines.push('   Suitability: ' + r.suitability_score + '%');
+    lines.push('   Cost: $' + r.cost_low_usd + ' - $' + r.cost_high_usd + ' USD');
+    lines.push('   Duration: ' + r.min_duration_hrs + ' - ' + r.max_duration_hrs + ' hrs');
+    lines.push('   Activities: ' + r.activities.slice(0,3).join(', '));
+    if (r.matched_reasons && r.matched_reasons.length) {
+      lines.push('   Why: ' + r.matched_reasons[0]);
+    }
+    lines.push('');
+  });
+  lines.push('---');
+  lines.push('AI-generated suggestions. Not guaranteed travel plans.');
+  lines.push('Generated by AITS Rwanda Travel AI - ' + new Date().toLocaleDateString());
+  var blob = new Blob([lines.join('\n')], {type: 'text/plain'});
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'rwanda-travel-recommendations-' + new Date().toISOString().slice(0,10) + '.txt';
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+// FR5.6 — Share recommendations (copy to clipboard)
+function shareRecommendations() {
+  if (!currentResults || !currentResults.length) return;
+  var top3 = currentResults.slice(0, 3);
+  var text = 'My Rwanda Travel Recommendations (via AITS):\n\n';
+  top3.forEach(function(r) {
+    text += r.rank + '. ' + r.name + ' (' + r.suitability_score + '% match) - $' + r.cost_low_usd + '+\n';
+  });
+  text += '\nPlan your Rwanda trip at http://localhost:5000';
+  if (navigator.clipboard) {
+    navigator.clipboard.writeText(text).then(function() {
+      var btn = document.getElementById('shareBtn');
+      var orig = btn.textContent;
+      btn.textContent = 'Copied!';
+      btn.style.background = '#E8F5EC';
+      setTimeout(function() { btn.textContent = orig; btn.style.background = ''; }, 2000);
+    });
+  } else {
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    document.body.removeChild(ta);
+    alert('Summary copied to clipboard!');
+  }
+}
+
 </script>
 </body>
 </html>

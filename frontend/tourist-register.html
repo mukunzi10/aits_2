@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Create Account — Rwanda Travel AI</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'Inter',sans-serif;background:#fff;min-height:100vh;display:flex;flex-direction:column;}
+
+/* Header */
+.top-bar{padding:20px 24px;display:flex;align-items:center;gap:8px;border-bottom:1px solid #f0f0f0;}
+.top-bar-logo{font-size:22px;}
+.top-bar-title{font-size:18px;font-weight:700;color:#0A2E1A;}
+
+/* Main */
+.main{flex:1;padding:32px 24px;max-width:480px;margin:0 auto;width:100%;}
+.page-title{font-size:28px;font-weight:700;color:#111;margin-bottom:6px;}
+.page-sub{font-size:15px;color:#666;margin-bottom:32px;}
+
+/* Stepper */
+.stepper{display:flex;align-items:center;margin-bottom:36px;}
+.step-item{display:flex;flex-direction:column;align-items:center;flex:1;position:relative;}
+.step-item:not(:last-child)::after{content:'';position:absolute;top:20px;left:50%;width:100%;height:2px;background:#e0e0e0;z-index:0;}
+.step-item.active:not(:last-child)::after{background:#0ea5e9;}
+.step-circle{width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:600;z-index:1;position:relative;border:2px solid #e0e0e0;background:#fff;color:#999;}
+.step-item.active .step-circle{background:#0ea5e9;border-color:#0ea5e9;color:#fff;}
+.step-item.done .step-circle{background:#0ea5e9;border-color:#0ea5e9;color:#fff;}
+.step-label{font-size:12px;margin-top:6px;color:#999;font-weight:500;}
+.step-item.active .step-label{color:#0ea5e9;font-weight:600;}
+.step-item.done .step-label{color:#0ea5e9;}
+
+/* Form */
+.form-group{margin-bottom:20px;}
+.form-label{display:block;font-size:15px;font-weight:600;color:#111;margin-bottom:8px;}
+.form-input{width:100%;padding:14px 16px;border:1.5px solid #e8e8e8;border-radius:12px;font-size:15px;font-family:'Inter',sans-serif;outline:none;background:#f8f9fa;transition:border-color .15s,background .15s;color:#111;}
+.form-input:focus{border-color:#0ea5e9;background:#fff;}
+.form-input.error{border-color:#ef4444;}
+.error-msg{font-size:12px;color:#ef4444;margin-top:4px;display:none;}
+.error-msg.show{display:block;}
+
+/* Visitor type cards */
+.visitor-cards{display:flex;flex-direction:column;gap:12px;}
+.visitor-card{padding:16px 18px;border:2px solid #e8e8e8;border-radius:14px;cursor:pointer;transition:all .15s;display:flex;align-items:center;gap:14px;}
+.visitor-card:hover{border-color:#0ea5e9;background:#f0f9ff;}
+.visitor-card.selected{border-color:#0ea5e9;background:#f0f9ff;}
+.visitor-card-icon{font-size:24px;flex-shrink:0;}
+.visitor-card-info{}
+.visitor-card-title{font-size:15px;font-weight:600;color:#111;}
+.visitor-card-desc{font-size:13px;color:#666;margin-top:2px;}
+.visitor-card-budget{font-size:12px;color:#0ea5e9;font-weight:500;margin-top:3px;}
+
+/* Button */
+.btn-continue{width:100%;padding:16px;background:#0ea5e9;color:#fff;border:none;border-radius:14px;font-size:16px;font-weight:600;cursor:pointer;font-family:'Inter',sans-serif;transition:background .15s;margin-top:8px;}
+.btn-continue:hover{background:#0284c7;}
+.btn-continue:disabled{background:#93c5fd;cursor:not-allowed;}
+.btn-back{width:100%;padding:14px;background:transparent;color:#666;border:1.5px solid #e8e8e8;border-radius:14px;font-size:15px;font-weight:500;cursor:pointer;font-family:'Inter',sans-serif;transition:all .15s;margin-top:10px;}
+.btn-back:hover{border-color:#0ea5e9;color:#0ea5e9;}
+
+/* Alert */
+.alert{padding:12px 16px;border-radius:10px;font-size:13px;margin-bottom:16px;display:none;}
+.alert.error{background:#fef2f2;color:#dc2626;border:1px solid #fecaca;display:block;}
+.alert.success{background:#f0fdf4;color:#16a34a;border:1px solid #bbf7d0;display:block;}
+
+/* Sign in link */
+.signin-link{text-align:center;margin-top:20px;font-size:14px;color:#666;}
+.signin-link a{color:#0ea5e9;text-decoration:none;font-weight:500;}
+.signin-link a:hover{text-decoration:underline;}
+
+/* Password strength */
+.pwd-strength{margin-top:6px;height:4px;border-radius:2px;background:#e8e8e8;overflow:hidden;}
+.pwd-strength-bar{height:100%;border-radius:2px;transition:width .3s,background .3s;width:0;}
+.pwd-hint{font-size:12px;color:#666;margin-top:4px;}
+</style>
+</head>
+<body>
+
+<div class="top-bar">
+  <div class="top-bar-logo">&#x1F30D;</div>
+  <div class="top-bar-title">Visit Rwanda</div>
+</div>
+
+<div class="main">
+  <div class="page-title">Create Your Account</div>
+  <div class="page-sub">3 quick steps to personalised travel recommendations</div>
+
+  <!-- Stepper -->
+  <div class="stepper">
+    <div class="step-item active" id="s1">
+      <div class="step-circle">1</div>
+      <div class="step-label">Your Info</div>
+    </div>
+    <div class="step-item" id="s2">
+      <div class="step-circle">2</div>
+      <div class="step-label">Password</div>
+    </div>
+    <div class="step-item" id="s3">
+      <div class="step-circle">3</div>
+      <div class="step-label">Visitor Type</div>
+    </div>
+  </div>
+
+  <div id="alertBox" class="alert"></div>
+
+  <!-- Step 1: Your Info -->
+  <div id="step1">
+    <div class="form-group">
+      <label class="form-label">Full name</label>
+      <input class="form-input" id="regName" type="text" placeholder="Your full name" autocomplete="name">
+      <div class="error-msg" id="nameErr">Please enter your full name</div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Email address</label>
+      <input class="form-input" id="regEmail" type="email" placeholder="you@example.com" autocomplete="email">
+      <div class="error-msg" id="emailErr">Please enter a valid email address</div>
+    </div>
+    <button class="btn-continue" onclick="goStep2()">Continue &#8594;</button>
+    <div class="signin-link">Already have an account? <a href="http://localhost:5000/user-login">Sign in</a></div>
+  </div>
+
+  <!-- Step 2: Password -->
+  <div id="step2" style="display:none">
+    <div class="form-group">
+      <label class="form-label">Create password</label>
+      <input class="form-input" id="regPassword" type="password" placeholder="Min. 6 characters" autocomplete="new-password" oninput="checkPwdStrength(this.value)">
+      <div class="pwd-strength"><div class="pwd-strength-bar" id="pwdBar"></div></div>
+      <div class="pwd-hint" id="pwdHint">Use at least 6 characters</div>
+      <div class="error-msg" id="pwdErr">Password must be at least 6 characters</div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Confirm password</label>
+      <input class="form-input" id="regConfirm" type="password" placeholder="Repeat your password" autocomplete="new-password">
+      <div class="error-msg" id="confirmErr">Passwords do not match</div>
+    </div>
+    <button class="btn-continue" onclick="goStep3()">Continue &#8594;</button>
+    <button class="btn-back" onclick="goBack(1)">&#8592; Back</button>
+  </div>
+
+  <!-- Step 3: Visitor Type -->
+  <div id="step3" style="display:none">
+    <div class="form-group">
+      <label class="form-label">What type of traveller are you?</label>
+      <div class="visitor-cards">
+        <div class="visitor-card" id="card-domestic" onclick="selectVisitor('domestic')">
+          <div class="visitor-card-icon">&#x1F1F7;&#x1F1FC;</div>
+          <div class="visitor-card-info">
+            <div class="visitor-card-title">Local Traveller</div>
+            <div class="visitor-card-desc">Rwanda resident exploring your country</div>
+            <div class="visitor-card-budget">Typical budget: $10 - $75 USD</div>
+          </div>
+        </div>
+        <div class="visitor-card" id="card-regional" onclick="selectVisitor('regional')">
+          <div class="visitor-card-icon">&#x1F30D;</div>
+          <div class="visitor-card-info">
+            <div class="visitor-card-title">East Africa</div>
+            <div class="visitor-card-desc">Kenya, Uganda, Tanzania, Burundi, DRC</div>
+            <div class="visitor-card-budget">Typical budget: $20 - $100 USD</div>
+          </div>
+        </div>
+        <div class="visitor-card" id="card-international" onclick="selectVisitor('international')">
+          <div class="visitor-card-icon">&#x2708;&#xFE0F;</div>
+          <div class="visitor-card-info">
+            <div class="visitor-card-title">International</div>
+            <div class="visitor-card-desc">Visitor from outside East Africa</div>
+            <div class="visitor-card-budget">Typical budget: $30 - $200+ USD</div>
+          </div>
+        </div>
+      </div>
+      <div class="error-msg" id="visitorErr">Please select your traveller type</div>
+    </div>
+    <button class="btn-continue" id="createBtn" onclick="createAccount()">Create Account</button>
+    <button class="btn-back" onclick="goBack(2)">&#8592; Back</button>
+  </div>
+</div>
+
+<script>
+const API = 'http://localhost:5000';
+let selectedVisitor = null;
+const formData = {};
+
+if (localStorage.getItem('aits_token')) {
+  window.location.href = 'http://localhost:5000/';
+}
+
+function setStep(n) {
+  [1,2,3].forEach(function(i) {
+    document.getElementById('step'+i).style.display = i===n ? 'block' : 'none';
+    var s = document.getElementById('s'+i);
+    s.className = 'step-item' + (i < n ? ' done' : i === n ? ' active' : '');
+  });
+  document.getElementById('alertBox').className = 'alert';
+}
+
+function showAlert(msg, type) {
+  var el = document.getElementById('alertBox');
+  el.textContent = msg;
+  el.className = 'alert ' + type;
+}
+
+function goStep2() {
+  var name  = document.getElementById('regName').value.trim();
+  var email = document.getElementById('regEmail').value.trim();
+  var ok = true;
+  if (!name) { document.getElementById('nameErr').classList.add('show'); document.getElementById('regName').classList.add('error'); ok=false; }
+  else { document.getElementById('nameErr').classList.remove('show'); document.getElementById('regName').classList.remove('error'); }
+  if (!email || !email.includes('@')) { document.getElementById('emailErr').classList.add('show'); document.getElementById('regEmail').classList.add('error'); ok=false; }
+  else { document.getElementById('emailErr').classList.remove('show'); document.getElementById('regEmail').classList.remove('error'); }
+  if (!ok) return;
+  formData.name = name; formData.email = email;
+  setStep(2);
+}
+
+function goStep3() {
+  var pwd     = document.getElementById('regPassword').value;
+  var confirm = document.getElementById('regConfirm').value;
+  var ok = true;
+  if (pwd.length < 6) { document.getElementById('pwdErr').classList.add('show'); document.getElementById('regPassword').classList.add('error'); ok=false; }
+  else { document.getElementById('pwdErr').classList.remove('show'); document.getElementById('regPassword').classList.remove('error'); }
+  if (pwd !== confirm) { document.getElementById('confirmErr').classList.add('show'); document.getElementById('regConfirm').classList.add('error'); ok=false; }
+  else { document.getElementById('confirmErr').classList.remove('show'); document.getElementById('regConfirm').classList.remove('error'); }
+  if (!ok) return;
+  formData.password = pwd;
+  setStep(3);
+}
+
+function goBack(n) { setStep(n); }
+
+function selectVisitor(type) {
+  selectedVisitor = type;
+  ['domestic','regional','international'].forEach(function(t) {
+    document.getElementById('card-'+t).classList.toggle('selected', t===type);
+  });
+  document.getElementById('visitorErr').classList.remove('show');
+}
+
+function checkPwdStrength(pwd) {
+  var bar = document.getElementById('pwdBar');
+  var hint = document.getElementById('pwdHint');
+  if (pwd.length === 0) { bar.style.width='0'; bar.style.background=''; hint.textContent='Use at least 6 characters'; return; }
+  var score = 0;
+  if (pwd.length >= 6) score++;
+  if (pwd.length >= 10) score++;
+  if (/[A-Z]/.test(pwd)) score++;
+  if (/[0-9]/.test(pwd)) score++;
+  if (/[^A-Za-z0-9]/.test(pwd)) score++;
+  var colors = ['#ef4444','#f97316','#eab308','#22c55e','#16a34a'];
+  var labels = ['Too short','Weak','Fair','Good','Strong'];
+  bar.style.width = (score*20)+'%';
+  bar.style.background = colors[score-1] || '#ef4444';
+  hint.textContent = labels[score-1] || 'Too short';
+}
+
+async function createAccount() {
+  if (!selectedVisitor) { document.getElementById('visitorErr').classList.add('show'); return; }
+  var btn = document.getElementById('createBtn');
+  btn.disabled = true; btn.textContent = 'Creating account...';
+  try {
+    var res = await fetch(API + '/user/register', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({
+        full_name: formData.name,
+        email: formData.email,
+        password: formData.password,
+        visitor_type: selectedVisitor,
+        nationality: selectedVisitor === 'domestic' ? 'Rwanda' : selectedVisitor === 'regional' ? 'East Africa' : 'Other'
+      })
+    });
+    var data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Registration failed');
+    localStorage.setItem('aits_token', data.access_token);
+    localStorage.setItem('aits_user', JSON.stringify(data.user));
+    sessionStorage.setItem('guestCount', '0');
+    showAlert('Account created! Redirecting...', 'success');
+    setTimeout(function() { window.location.href = 'http://localhost:5000/'; }, 1200);
+  } catch(e) {
+    showAlert('Error: ' + e.message, 'error');
+    btn.disabled = false; btn.textContent = 'Create Account';
+  }
+}
+</script>
+</body>
+</html>
