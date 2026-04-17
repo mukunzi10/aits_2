@@ -1,7 +1,7 @@
 {
-  "model_id": "aits-v20260414_062241",
-  "version": "20260414_062241",
-  "training_date": "2026-04-14T06:22:41.804961",
+  "model_id": "aits-v20260417_103612",
+  "version": "20260417_103612",
+  "training_date": "2026-04-17T10:36:12.703533",
   "record_count": 1000,
   "attraction_count": 18,
   "algorithms": {

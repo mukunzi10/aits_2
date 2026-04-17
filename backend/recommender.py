@@ -54,6 +54,13 @@ class RecommendationResult:
     cbf_score:          float
     rf_score:           float
     knn_score:          float
+    # Seasonal pricing fields
+    season:             str    # 'dry' or 'rainy'
+    seasonal_label:     str    # e.g. "Peak Season" / "Low Season"
+    price_note:         str    # e.g. "15% discount in rainy season"
+    discounted_low:     float  # adjusted cost_low after seasonal factor
+    discounted_high:    float  # adjusted cost_high after seasonal factor
+    seasonal_tip:       str    # activity tip for this season
 
 
 class AITSRecommender:
@@ -117,53 +124,88 @@ class AITSRecommender:
         ranked_all = sorted(scores.items(), key=lambda x: x[1], reverse=True)
 
         # ── Relevance filter (FR3.2) ──────────────────────────────────────
-        # Primary: attractions matching at least one interest AND within budget
-        # Fallback: best scoring affordable attractions if primary < 3
+        # Tier 1: matches interest AND within budget
+        # Tier 2: matches interest but slightly over budget (up to 2x)
+        # Tier 3: within budget (any category) — last resort to fill to 3
         def matches_interest(name):
             p = self._p.get(name, {}) if self._p else {}
-            tags = p.get("interest_tags", "").lower()
-            acts = p.get("activities", "").lower()
-            return any(i.lower() in tags or i.lower() in acts for i in pref.interests)
+            tags = str(p.get("interest_tags", "")).lower()
+            acts = str(p.get("activities", "")).lower()
+            cat  = str(p.get("category", "")).lower()
+            return any(i.lower() in tags or i.lower() in acts or i.lower() in cat
+                       for i in pref.interests)
 
-        def within_budget(name):
+        def within_budget(name, tolerance=1.0):
             if pref.budget_max <= 0:
                 return True
             p = self._p.get(name, {}) if self._p else {}
-            return float(p.get("cost_low_usd", 0)) <= pref.budget_max * 1.15  # 15% tolerance
+            cost_lo = float(p.get("cost_low_usd", 0))
+            # Free attractions (cost_lo == 0) always pass
+            if cost_lo == 0:
+                return True
+            return cost_lo <= pref.budget_max * tolerance
 
-        primary   = [(n, s) for n, s in ranked_all if matches_interest(n) and within_budget(n)]
-        secondary = [(n, s) for n, s in ranked_all if (n, s) not in primary and within_budget(n)]
+        tier1 = [(n, s) for n, s in ranked_all if matches_interest(n) and within_budget(n)]
+        tier2 = [(n, s) for n, s in ranked_all if matches_interest(n) and within_budget(n, 2.0)
+                 and (n, s) not in tier1]
+        # Tier 3: interest match regardless of budget — always prefer over unrelated
+        tier3 = [(n, s) for n, s in ranked_all if matches_interest(n)
+                 and (n, s) not in tier1 and (n, s) not in tier2]
+        # Tier 4: no interest match — only used when interest pool is exhausted
+        tier4 = [(n, s) for n, s in ranked_all
+                 if (n, s) not in tier1 and (n, s) not in tier2 and (n, s) not in tier3]
 
-        # Fill to top_n: primary first, then secondary if needed
-        combined = primary[:top_n]
-        if len(combined) < 3:
-            needed = 3 - len(combined)
-            combined += secondary[:needed]
+        # Fill results: always exhaust interest-matching tiers before fallback
+        # Never mix T4 with T1/T2/T3 unless there are literally no interest matches at all
+        interest_pool = tier1 + tier2 + tier3
+        if interest_pool:
+            # Have interest matches — fill top_n from interest pool only
+            combined = interest_pool[:top_n]
+            # Only pad with T4 if we have fewer than 3 AND zero interest matches in budget
+            if len(combined) < 3 and len(tier1) == 0 and len(tier2) == 0:
+                combined += tier4[:3 - len(combined)]
+        else:
+            # No interest matches at all — fall back to budget-affordable options
+            combined = tier4[:top_n]
         combined = combined[:top_n]
 
         results = []
         for rank, (name, score) in enumerate(combined, 1):
-            p = self._p.get(name, {})
+            p        = self._p.get(name, {})
+            category = p.get("category", "")
+            cost_lo  = float(p.get("cost_low_usd", 0))
+            cost_hi  = float(p.get("cost_high_usd", 0))
+
+            factor, s_label, price_note, s_tip = self._get_seasonal_pricing(pref, name, category)
+            disc_lo = round(cost_lo * factor, 1) if cost_lo > 0 else 0.0
+            disc_hi = round(cost_hi * factor, 1) if cost_hi > 0 else 0.0
+
             results.append(RecommendationResult(
                 rank              = rank,
                 attraction_id     = p.get("attraction_id",""),
                 name              = name,
                 suitability_score = round(min(100.0, score * 100), 1),
-                category          = p.get("category",""),
+                category          = category,
                 province          = p.get("province",""),
                 district          = p.get("district",""),
                 location_desc     = p.get("location_desc",""),
                 description       = p.get("description",""),
                 activities        = [x.strip() for x in p.get("activities","").split("|") if x.strip()],
                 interest_tags     = [x.strip() for x in p.get("interest_tags","").split("|") if x.strip()],
-                cost_low_usd      = float(p.get("cost_low_usd",0)),
-                cost_high_usd     = float(p.get("cost_high_usd",0)),
+                cost_low_usd      = cost_lo,
+                cost_high_usd     = cost_hi,
                 min_duration_hrs  = float(p.get("min_duration_hrs",0)),
                 max_duration_hrs  = float(p.get("max_duration_hrs",0)),
                 matched_reasons   = self._reasons(pref, name, p, cbf.get(name,0), rf.get(name,0)),
                 cbf_score         = round(cbf.get(name,0)*100, 1),
                 rf_score          = round(rf.get(name,0)*100, 1),
                 knn_score         = round(knn.get(name,0)*100, 1),
+                season            = pref.season,
+                seasonal_label    = s_label,
+                price_note        = price_note,
+                discounted_low    = disc_lo,
+                discounted_high   = disc_hi,
+                seasonal_tip      = s_tip,
             ))
         return results
 
@@ -331,26 +373,97 @@ class AITSRecommender:
             reasons.append("High predicted suitability for your profile")
         return reasons[:4] if reasons else ["Good overall match for your travel preferences"]
 
-    # ── Seasonal weighting (FR3.11) ───────────────────────────────────────────
-    def _seasonal_boost(self, pref, name):
-        """Boost attractions based on season suitability."""
-        SEASONAL = {
-            "dry": {
-                "Volcanoes National Park": 0.10,
-                "Akagera National Park":   0.10,
-                "Nyungwe National Park":   0.05,
-                "Lake Kivu - Rubavu":      0.08,
-                "Lake Kivu - Karongi":     0.08,
-            },
-            "rainy": {
-                "Nyungwe National Park":          0.10,
-                "Gishwati-Mukura National Park":  0.08,
-                "Buhanga Eco Park":               0.06,
-                "Kigali Genocide Memorial":       0.05,
-                "Inema Arts Center":              0.05,
-            }
+    # ── Seasonal pricing & weighting (FR3.11) ────────────────────────────────
+    # Discount/premium rates per category and specific attractions
+    # Rainy season = low demand = discounts; Dry season = peak = premiums
+    SEASONAL_PRICING = {
+        # (dry_factor, rainy_factor)  — multiplier on base price
+        # >1.0 = premium, <1.0 = discount
+        "Wildlife":    (1.20, 0.75),   # gorilla/safari: peak premium, rainy discount
+        "Nature":      (1.10, 0.80),   # forest parks: moderate swing
+        "Adventure":   (1.15, 0.85),   # hiking/caves: dry premium
+        "Relaxation":  (1.10, 0.90),   # lakes: slight swing
+        "Cultural":    (1.00, 0.90),   # museums/arts: rainy slight discount
+        "Historical":  (1.00, 0.95),   # memorials: nearly flat
+    }
+    # Per-attraction overrides (more precise)
+    ATTRACTION_PRICING = {
+        "Volcanoes National Park":        (1.30, 0.70),  # gorilla: huge swing
+        "Akagera National Park":          (1.25, 0.75),  # safari: big swing
+        "Nyungwe National Park":          (1.05, 0.85),  # good both seasons
+        "Gishwati-Mukura National Park":  (1.00, 0.80),  # rainy = chimp season
+        "Lake Kivu - Rubavu":             (1.15, 0.85),
+        "Lake Kivu - Karongi":            (1.15, 0.85),
+        "Lake Muhazi":                    (1.10, 0.90),
+        "Buhanga Eco Park":               (1.00, 0.85),
+        "Bugesera Ecotourism Site":       (1.05, 0.90),
+        "Canopy Walk Nyungwe":            (1.10, 0.80),
+        "Musanze Caves":                  (1.10, 0.85),
+        "Rwanda Art Museum":              (1.00, 0.95),
+        "Inema Arts Center":              (1.00, 0.95),
+        "Kigali Genocide Memorial":       (1.00, 1.00),  # free — no change
+        "Nyanza Royal Palace Museum":     (1.00, 0.95),
+    }
+    SEASONAL_TIPS = {
+        "dry": {
+            "Wildlife":   "Best time for gorilla trekking & safari — clear trails, excellent visibility.",
+            "Nature":     "Ideal for hiking and canopy walks — dry paths, stunning views.",
+            "Adventure":  "Peak season for outdoor activities — caves and trails fully accessible.",
+            "Relaxation": "Perfect beach & water sports weather on Rwanda's lakes.",
+            "Cultural":   "Comfortable sightseeing weather for museums and art galleries.",
+            "Historical": "Good weather for outdoor memorial visits.",
+        },
+        "rainy": {
+            "Wildlife":   "Lush green landscapes — great for birdwatching & chimp trekking. Fewer crowds.",
+            "Nature":     "Forest at its most vibrant — waterfalls at peak flow, rich biodiversity.",
+            "Adventure":  "Some trails may be muddy — check conditions before visiting.",
+            "Relaxation": "Quieter lakeside experience — lower prices, fewer tourists.",
+            "Cultural":   "Great time for indoor cultural experiences — galleries and museums.",
+            "Historical": "Quieter visits with lower prices — respectful atmosphere.",
         }
-        return SEASONAL.get(pref.season, {}).get(name, 0.0)
+    }
+
+    def _get_seasonal_pricing(self, pref, name, category):
+        """Returns (factor, label, price_note, tip) for this attraction + season."""
+        # Per-attraction override takes priority over category default
+        if name in self.ATTRACTION_PRICING:
+            dry_f, rainy_f = self.ATTRACTION_PRICING[name]
+        else:
+            dry_f, rainy_f = self.SEASONAL_PRICING.get(category, (1.0, 1.0))
+
+        factor = dry_f if pref.season == "dry" else rainy_f
+        cat    = category if category in self.SEASONAL_TIPS["dry"] else "Cultural"
+
+        if pref.season == "dry":
+            label = "Peak Season 🌞"
+            if dry_f > 1.05:
+                pct  = round((dry_f - 1.0) * 100)
+                note = f"+{pct}% peak season pricing"
+            else:
+                note = "Standard pricing"
+        else:
+            label = "Low Season 🌧️"
+            if rainy_f < 0.98:
+                pct  = round((1.0 - rainy_f) * 100)
+                note = f"{pct}% rainy season discount"
+            else:
+                note = "Standard pricing"
+
+        tip = self.SEASONAL_TIPS[pref.season].get(cat, "")
+        return factor, label, note, tip
+
+    def _seasonal_boost(self, pref, name):
+        """Score boost based on season suitability (used in ranking)."""
+        p        = self._p.get(name, {}) if self._p else {}
+        category = p.get("category", "")
+        if name in self.ATTRACTION_PRICING:
+            dry_f, rainy_f = self.ATTRACTION_PRICING[name]
+        else:
+            dry_f, rainy_f = self.SEASONAL_PRICING.get(category, (1.0, 1.0))
+        # Convert pricing factor to a ranking boost
+        # High dry factor in dry season = boost; high rainy factor in rainy = boost
+        factor = dry_f if pref.season == "dry" else rainy_f
+        return round((factor - 1.0) * 0.25, 3)  # scale to score range
 
     # ── Budget fit (FR3.2) ────────────────────────────────────────────────────
     def _budget_fit_boost(self, pref, name):
@@ -360,8 +473,11 @@ class AITSRecommender:
         p = self._p.get(name, {})
         cost_lo = float(p.get("cost_low_usd", 0))
         cost_hi = float(p.get("cost_high_usd", 9999))
+        if cost_lo == 0:
+            return 0.01  # free attractions get a tiny boost, not a big one
         if cost_lo <= pref.budget_max:
             return 0.05 if cost_hi <= pref.budget_max else 0.02
         else:
+            # Hard penalty: scales with how far over budget
             overage = (cost_lo - pref.budget_max) / max(pref.budget_max, 1)
-            return -min(0.30, overage * 0.20)
+            return -min(0.60, overage * 0.40)

@@ -5,6 +5,8 @@ SRSD §6.2, FR3.3, FR3.4, FR5.1, FR6.1, FR6.2
 
 import logging, json, uuid, os
 from datetime import datetime, timedelta
+from dotenv import load_dotenv
+load_dotenv(dotenv_path=os.path.join(os.path.dirname(__file__), '.env'))
 from pathlib import Path
 from flask import Flask, request, jsonify, send_from_directory
 from flask_sqlalchemy import SQLAlchemy
@@ -74,81 +76,133 @@ mail = Mail(app) if app.config.get('MAIL_SERVER') else None
 db = SQLAlchemy(app)
 jwt = JWTManager(app)
 
+# Always return JSON for JWT errors — prevents "<!doctype" parse errors in frontend
+@jwt.expired_token_loader
+def expired_token_callback(jwt_header, jwt_payload):
+    return jsonify({"error": "Token has expired. Please log in again."}), 401
+
+@jwt.invalid_token_loader
+def invalid_token_callback(reason):
+    return jsonify({"error": "Invalid token: " + reason}), 401
+
+@jwt.unauthorized_loader
+def missing_token_callback(reason):
+    return jsonify({"error": "Authorization required: " + reason}), 401
+
+@jwt.revoked_token_loader
+def revoked_token_callback(jwt_header, jwt_payload):
+    return jsonify({"error": "Token has been revoked."}), 401
+
 engine = AITSRecommender().load()
 
 FEEDBACK_LOG = Path("data/feedback_log.jsonl")
 FEEDBACK_LOG.parent.mkdir(exist_ok=True)
 
-# Database Models (SRSD §8.1.1)
+# ── RBAC helpers (FR-U2) ──────────────────────────────────────────────────
+def require_admin():
+    """Returns admin user or None. Use in jwt_required routes."""
+    identity = get_jwt_identity()
+    # Reject tourist tokens on admin endpoints
+    if isinstance(identity, str) and identity.startswith('tourist:'):
+        return None
+    return AdminUser.query.filter_by(admin_id=identity).first()
+
+# Database Models — aligned to existing MySQL schema (no cross-table FKs to avoid errno 150)
+_INNODB = {'mysql_engine': 'InnoDB', 'mysql_charset': 'utf8mb4', 'extend_existing': True}
+
 class AdminUser(db.Model):
     __tablename__ = 'admin_users'
-    admin_id = db.Column(db.String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
-    full_name = db.Column(db.String(100), nullable=False)
-    email = db.Column(db.String(120), unique=True, nullable=False)
-    password_hash = db.Column(db.String(128), nullable=False)
-    role = db.Column(db.String(20), default='admin')
-    is_active = db.Column(db.Boolean, default=True)
-    last_login = db.Column(db.DateTime)
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
-    # FR1.7 — account lockout
-    failed_attempts = db.Column(db.Integer, default=0)
-    locked_until = db.Column(db.DateTime, nullable=True)
-    # FR1.5 — password reset
-    reset_token = db.Column(db.String(64), nullable=True)
+    __table_args__ = _INNODB
+    admin_id      = db.Column(db.String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    full_name     = db.Column(db.String(150), nullable=False)
+    email         = db.Column(db.String(255), unique=True, nullable=False)
+    password_hash = db.Column(db.String(255), nullable=False)
+    role          = db.Column(db.String(50), default='admin')
+    is_active     = db.Column(db.Boolean, default=True)
+    last_login    = db.Column(db.DateTime)
+    created_at    = db.Column(db.DateTime, default=datetime.utcnow)
+    # FR1.7 — account lockout (column is failed_logins in existing DB)
+    failed_attempts = db.Column('failed_logins', db.Integer, default=0)
+    locked_until  = db.Column(db.DateTime, nullable=True)
+    # FR1.5 — password reset (handled via reset_tokens table)
+    reset_token         = db.Column(db.String(64), nullable=True)
     reset_token_expires = db.Column(db.DateTime, nullable=True)
+    # FR1.3 — MFA (TOTP)
+    mfa_secret  = db.Column(db.String(255), nullable=True)
+    mfa_enabled = db.Column(db.Boolean, default=False)
 
 class UserSession(db.Model):
     __tablename__ = 'user_sessions'
-    session_id = db.Column(db.String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
-    user_type = db.Column(db.String(20), default='tourist')  # tourist, local_traveler, guest
+    __table_args__ = _INNODB
+    # session_id is VARCHAR(100) in existing DB
+    session_id    = db.Column(db.String(100), primary_key=True, default=lambda: str(uuid.uuid4()))
+    user_type     = db.Column(db.String(30), default='tourist')
     session_start = db.Column(db.DateTime, default=datetime.utcnow)
-    session_end = db.Column(db.DateTime)
-    ip_address = db.Column(db.String(45))  # Support IPv6
-    device_type = db.Column(db.String(50))
-    jwt_token_hash = db.Column(db.String(128))
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    session_end   = db.Column(db.DateTime)
+    ip_address    = db.Column(db.String(45))
+    device_type   = db.Column(db.String(200))
+    created_at    = db.Column(db.DateTime, default=datetime.utcnow)
 
 class AuditLog(db.Model):
     __tablename__ = 'audit_logs'
-    log_id = db.Column(db.Integer, primary_key=True)
-    actor_id = db.Column(db.String(36), db.ForeignKey('admin_users.admin_id'))
-    action = db.Column(db.String(100), nullable=False)
+    __table_args__ = _INNODB
+    log_id      = db.Column(db.Integer, primary_key=True, autoincrement=True)
+    actor_id    = db.Column(db.String(36))   # no FK — avoids errno 150 with existing schema
+    action      = db.Column(db.String(100), nullable=False)
     entity_type = db.Column(db.String(50))
-    entity_id = db.Column(db.String(36))
-    old_value = db.Column(db.Text)
-    new_value = db.Column(db.Text)
-    ip_address = db.Column(db.String(45))
-    timestamp = db.Column(db.DateTime, default=datetime.utcnow)
+    entity_id   = db.Column(db.String(36))
+    old_value   = db.Column(db.Text)
+    new_value   = db.Column(db.Text)
+    ip_address  = db.Column(db.String(45))
+    timestamp   = db.Column(db.DateTime, default=datetime.utcnow)
 
 class FeedbackRecord(db.Model):
     __tablename__ = 'feedback_records'
-    feedback_id = db.Column(db.Integer, primary_key=True)
-    session_id = db.Column(db.String(36), db.ForeignKey('user_sessions.session_id'))
-    rating = db.Column(db.Integer, default=3)  # 1-5 stars
+    __table_args__ = _INNODB
+    feedback_id  = db.Column(db.Integer, primary_key=True, autoincrement=True)
+    session_id   = db.Column(db.String(100))  # no FK — matches VARCHAR(100) in user_sessions
+    rating       = db.Column(db.Integer, default=3)
     comment_text = db.Column(db.Text)
     submitted_at = db.Column(db.DateTime, default=datetime.utcnow)
 
 class DatasetVersion(db.Model):
     __tablename__ = 'dataset_versions'
-    version_id = db.Column(db.String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
-    version_name = db.Column(db.String(100), nullable=False)
-    file_path = db.Column(db.String(255), nullable=False)
-    record_count = db.Column(db.Integer, default=0)
-    uploaded_by = db.Column(db.String(36), db.ForeignKey('admin_users.admin_id'))
-    uploaded_at = db.Column(db.DateTime, default=datetime.utcnow)
-    is_active = db.Column(db.Boolean, default=False)
+    __table_args__ = _INNODB
+    version_id        = db.Column(db.String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    version_name      = db.Column(db.String(100), nullable=False)
+    file_path         = db.Column(db.String(500), nullable=False)
+    record_count      = db.Column(db.Integer, default=0)
+    uploaded_by       = db.Column(db.String(255))  # no FK — avoids collation mismatch
+    uploaded_at       = db.Column(db.DateTime, default=datetime.utcnow)
+    is_active         = db.Column(db.Boolean, default=False)
     validation_status = db.Column(db.String(50), default='pending')
 
 class TouristUser(db.Model):
     __tablename__ = 'tourist_users'
-    user_id = db.Column(db.String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
-    full_name = db.Column(db.String(100), nullable=False)
-    email = db.Column(db.String(120), unique=True, nullable=False)
-    password_hash = db.Column(db.String(128), nullable=False)
-    nationality = db.Column(db.String(50), default='Other')
-    is_active = db.Column(db.Boolean, default=True)
-    last_login = db.Column(db.DateTime)
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    __table_args__ = _INNODB
+    user_id       = db.Column(db.String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    full_name     = db.Column(db.String(150), nullable=False)
+    email         = db.Column(db.String(255), unique=True, nullable=False)
+    password_hash = db.Column(db.String(255), nullable=False)
+    nationality   = db.Column(db.String(100), default='Other')
+    visitor_type  = db.Column(db.String(30), default='international')
+    is_active     = db.Column(db.Boolean, default=True)
+    last_login    = db.Column(db.DateTime)
+    created_at    = db.Column(db.DateTime, default=datetime.utcnow)
+
+# FR1.8 — Tourist recommendation history
+class RecommendationHistory(db.Model):
+    __tablename__ = 'recommendation_history'
+    __table_args__ = _INNODB
+    history_id   = db.Column(db.Integer, primary_key=True, autoincrement=True)
+    user_id      = db.Column(db.String(36), nullable=True)  # no FK — avoids collation issues
+    session_id   = db.Column(db.String(36))
+    query_text   = db.Column(db.Text)
+    interests    = db.Column(db.String(200))
+    budget_max   = db.Column(db.Float)
+    top_result   = db.Column(db.String(200))
+    result_count = db.Column(db.Integer)
+    created_at   = db.Column(db.DateTime, default=datetime.utcnow)
 
 # Create tables
 with app.app_context():
@@ -195,14 +249,16 @@ def user_register():
         return jsonify({"error": "Email already registered"}), 409
 
     hashed = bcrypt.hashpw(password.encode('utf-8'), bcrypt.gensalt()).decode('utf-8')
-    user = TouristUser(full_name=full_name, email=email, password_hash=hashed, nationality=nationality)
+    user = TouristUser(full_name=full_name, email=email, password_hash=hashed,
+                       nationality=data.get('nationality', 'Other'),
+                       visitor_type=data.get('visitor_type', 'international'))
     db.session.add(user)
     db.session.commit()
 
     token = create_access_token(identity=f"tourist:{user.user_id}")
     return jsonify({
         "access_token": token,
-        "user": {"user_id": user.user_id, "full_name": user.full_name, "email": user.email, "role": "tourist"}
+        "user": {"user_id": user.user_id, "full_name": user.full_name, "email": user.email, "role": "tourist", "visitor_type": user.visitor_type or "international"}
     }), 201
 
 
@@ -225,7 +281,14 @@ def user_login():
     token = create_access_token(identity=f"tourist:{user.user_id}")
     return jsonify({
         "access_token": token,
-        "user": {"user_id": user.user_id, "full_name": user.full_name, "email": user.email, "role": "tourist"}
+        "user": {
+            "user_id": user.user_id,
+            "full_name": user.full_name,
+            "email": user.email,
+            "role": "tourist",
+            "visitor_type": user.visitor_type or "international",
+            "nationality": user.nationality or "Other"
+        }
     })
 
 
@@ -251,6 +314,18 @@ def serve_admin_login():
 @app.get("/user-login")
 def serve_user_login():
     resp = send_from_directory(str(FRONTEND_DIR), "user-login.html")
+    resp.headers["Content-Type"] = "text/html; charset=utf-8"
+    return resp
+
+@app.get("/register")
+def serve_register():
+    resp = send_from_directory(str(FRONTEND_DIR), "tourist-register.html")
+    resp.headers["Content-Type"] = "text/html; charset=utf-8"
+    return resp
+
+@app.get("/mfa-setup")
+def serve_mfa_setup():
+    resp = send_from_directory(str(FRONTEND_DIR), "mfa-setup.html")
     resp.headers["Content-Type"] = "text/html; charset=utf-8"
     return resp
 
@@ -284,9 +359,9 @@ def admin_login():
             user.failed_attempts = (user.failed_attempts or 0) + 1
             # FR1.7 — lock after 5 failures
             if user.failed_attempts >= 5:
-                user.locked_until = datetime.utcnow() + timedelta(minutes=30)
+                user.locked_until = datetime.utcnow() + timedelta(minutes=1)
                 db.session.commit()
-                return jsonify({"error": "Account locked after 5 failed attempts. Try again in 30 minutes."}), 423
+                return jsonify({"error": "Account locked after 5 failed attempts. Try again in 1 minute."}), 423
             db.session.commit()
         return jsonify({"error": "Invalid credentials"}), 401
 
@@ -302,19 +377,159 @@ def admin_login():
     db.session.add(audit)
     db.session.commit()
 
+    # FR1.3 — ENFORCE MFA for all admins (auto-generate secret if not set)
+    import pyotp
+    if not user.mfa_secret:
+        user.mfa_secret = pyotp.random_base32()
+        db.session.commit()
+
+    # Generate current TOTP code and send via email
+    totp = pyotp.TOTP(user.mfa_secret)
+    code = totp.now()
+    email_sent = False
+    if mail:
+        try:
+            msg = Message(
+                subject="AITS Rwanda — Your Login Verification Code",
+                recipients=[user.email],
+                body=f"""Hello {user.full_name},
+
+Your AITS Admin login verification code is:
+
+    {code}
+
+This code is valid for 30 seconds.
+
+If you did not attempt to log in, please secure your account immediately.
+
+— AITS Rwanda Travel AI System
+"""
+            )
+            mail.send(msg)
+            email_sent = True
+            log.info(f"MFA code sent to {user.email}")
+        except Exception as e:
+            log.error(f"Failed to send MFA email: {e}")
+    else:
+        log.info(f"[DEV] MFA code for {user.email}: {code}")
+
     return jsonify({
-        "access_token": access_token,
-        "user": {
-            "admin_id": user.admin_id,
-            "full_name": user.full_name,
-            "email": user.email,
-            "role": user.role
-        }
+        "mfa_required": True,
+        "email": user.email,
+        "mfa_setup_needed": not user.mfa_enabled,
+        "email_sent": email_sent,
+        "message": f"Verification code sent to {user.email}" if email_sent else f"[Dev] Code: {code}"
     })
 
 
-@app.post("/admin/create")  # Temporary endpoint to create initial admin
+# FR1.3 — MFA setup for first-time login (no auth required, uses email)
+@app.get("/admin/mfa/setup-for/<email>")
+def mfa_setup_for(email):
+    import pyotp, qrcode, base64
+    from io import BytesIO
+    user = AdminUser.query.filter_by(email=email, is_active=True).first()
+    if not user:
+        return jsonify({"error": "User not found"}), 404
+    if not user.mfa_secret:
+        user.mfa_secret = pyotp.random_base32()
+        db.session.commit()
+    totp = pyotp.TOTP(user.mfa_secret)
+    uri  = totp.provisioning_uri(name=user.email, issuer_name="AITS Rwanda")
+    img  = qrcode.make(uri)
+    buf  = BytesIO()
+    img.save(buf, format='PNG')
+    qr_b64 = base64.b64encode(buf.getvalue()).decode()
+    return jsonify({"secret": user.mfa_secret, "qr_code": f"data:image/png;base64,{qr_b64}"})
+@app.get("/admin/mfa/status")
+@jwt_required()
+def mfa_status():
+    user = require_admin()
+    if not user:
+        return jsonify({"error": "Unauthorized"}), 401
+    return jsonify({"mfa_enabled": bool(user.mfa_enabled)})
+
+
+# FR1.3 — MFA setup: generate secret and QR code
+@app.post("/admin/mfa/setup")
+@jwt_required()
+def mfa_setup():
+    import pyotp, qrcode, base64
+    from io import BytesIO
+    user = require_admin()
+    if not user:
+        return jsonify({"error": "Unauthorized"}), 401
+    secret = pyotp.random_base32()
+    user.mfa_secret = secret
+    db.session.commit()
+    totp = pyotp.TOTP(secret)
+    uri  = totp.provisioning_uri(name=user.email, issuer_name="AITS Rwanda")
+    img  = qrcode.make(uri)
+    buf  = BytesIO()
+    img.save(buf, format='PNG')
+    qr_b64 = base64.b64encode(buf.getvalue()).decode()
+    return jsonify({"secret": secret, "qr_code": f"data:image/png;base64,{qr_b64}", "uri": uri})
+
+
+# FR1.3 — MFA verify and enable
+@app.post("/admin/mfa/verify")
+@jwt_required()
+def mfa_verify():
+    import pyotp
+    user = require_admin()
+    if not user or not user.mfa_secret:
+        return jsonify({"error": "MFA not set up"}), 400
+    data = request.get_json(force=True, silent=True) or {}
+    code = data.get('code', '')
+    totp = pyotp.TOTP(user.mfa_secret)
+    if not totp.verify(code, valid_window=1):
+        return jsonify({"error": "Invalid MFA code"}), 401
+    user.mfa_enabled = True
+    db.session.commit()
+    return jsonify({"message": "MFA enabled successfully"})
+
+
+# FR1.3 — MFA check during login (called after password auth)
+@app.post("/admin/mfa/check")
+def mfa_check():
+    import pyotp
+    data  = request.get_json(force=True, silent=True) or {}
+    email = data.get('email', '').strip().lower()
+    code  = data.get('code', '')
+    user  = AdminUser.query.filter_by(email=email, is_active=True).first()
+    if not user or not user.mfa_secret:
+        return jsonify({"error": "MFA not set up for this account"}), 400
+    totp = pyotp.TOTP(user.mfa_secret)
+    if not totp.verify(code, valid_window=1):
+        return jsonify({"error": "Invalid MFA code. Please try again."}), 401
+    # Auto-enable MFA on first successful verification
+    if not user.mfa_enabled:
+        user.mfa_enabled = True
+        db.session.commit()
+    access_token = create_access_token(identity=user.admin_id, expires_delta=None)
+    audit = AuditLog(actor_id=user.admin_id, action="mfa_login", ip_address=request.remote_addr)
+    db.session.add(audit)
+    db.session.commit()
+    return jsonify({
+        "access_token": access_token,
+        "user": {"admin_id": user.admin_id, "full_name": user.full_name, "email": user.email, "role": user.role}
+    })
+
+
+# FR1.3 — MFA disable
+@app.post("/admin/mfa/disable")
+@jwt_required()
+def mfa_disable():
+    user = require_admin()
+    if not user:
+        return jsonify({"error": "Unauthorized"}), 401
+    user.mfa_enabled = False
+    user.mfa_secret  = None
+    db.session.commit()
+    return jsonify({"message": "MFA disabled"})
+
+@app.post("/admin/create")
 def create_admin():
+    """Create initial admin — only works when no admin exists yet."""
     data = request.get_json()
     email = data.get('email')
     password = data.get('password')
@@ -380,8 +595,7 @@ def admin_password_reset_confirm():
 @app.post("/admin/unlock/<target_email>")
 @jwt_required()
 def admin_unlock(target_email):
-    current_user = get_jwt_identity()
-    user = AdminUser.query.get(current_user)
+    user = require_admin()
     if not user:
         return jsonify({"error": "Unauthorized"}), 401
     target = AdminUser.query.filter_by(email=target_email).first()
@@ -395,6 +609,27 @@ def admin_unlock(target_email):
     db.session.add(audit)
     db.session.commit()
     return jsonify({"message": f"Account {target_email} unlocked"})
+
+
+@app.get("/user/history")
+@jwt_required()
+def user_history():
+    """FR1.8 — Get tourist recommendation history."""
+    identity = get_jwt_identity()
+    if not identity.startswith('tourist:'):
+        return jsonify({"error": "Unauthorized"}), 401
+    user_id = identity[8:]
+    history = RecommendationHistory.query.filter_by(user_id=user_id)\
+        .order_by(RecommendationHistory.created_at.desc()).limit(20).all()
+    return jsonify({"history": [{
+        "history_id": h.history_id,
+        "query_text": h.query_text,
+        "interests":  h.interests,
+        "budget_max": h.budget_max,
+        "top_result": h.top_result,
+        "result_count": h.result_count,
+        "created_at": h.created_at.isoformat()
+    } for h in history]})
 
 
 @app.post("/recommend")
@@ -422,6 +657,28 @@ def recommend():
              f"budget={pref.budget_min}-{pref.budget_max} days={pref.duration_days} "
              f"party={pref.party_size} top1={results[0].name if results else 'none'} "
              f"score={results[0].suitability_score if results else 0}")
+
+    # FR1.8 — save recommendation history for logged-in tourists
+    auth_header = request.headers.get('Authorization', '')
+    if auth_header.startswith('Bearer ') and results:
+        try:
+            from flask_jwt_extended import decode_token
+            token_data = decode_token(auth_header[7:])
+            identity = token_data.get('sub', '')
+            if identity.startswith('tourist:'):
+                user_id = identity[8:]
+                hist = RecommendationHistory(
+                    user_id=user_id, session_id=session_id,
+                    query_text=data.get('text', '')[:500],
+                    interests=','.join(pref.interests),
+                    budget_max=pref.budget_max,
+                    top_result=results[0].name if results else '',
+                    result_count=len(results)
+                )
+                db.session.add(hist)
+                db.session.commit()
+        except Exception:
+            pass
 
     # Create session record (FR6.2)
     session = UserSession(
@@ -487,8 +744,7 @@ def metadata():
 @app.get("/admin/sessions")
 @jwt_required()
 def get_sessions():
-    current_user = get_jwt_identity()
-    user = AdminUser.query.get(current_user)
+    user = require_admin()
     if not user:
         return jsonify({"error": "Unauthorized"}), 401
     
@@ -508,8 +764,7 @@ def get_sessions():
 @jwt_required()
 def get_analytics():
     """Analytics dashboard (FR6.3)"""
-    current_user = get_jwt_identity()
-    user = AdminUser.query.get(current_user)
+    user = require_admin()
     if not user:
         return jsonify({"error": "Unauthorized"}), 401
     
@@ -545,12 +800,27 @@ def get_analytics():
     })
 
 
+@app.get("/admin/attractions/<attraction_id>")
+@jwt_required()
+def get_attraction(attraction_id):
+    """Get single attraction by ID for editing (FR4.4)"""
+    user = require_admin()
+    if not user:
+        return jsonify({"error": "Unauthorized"}), 401
+    try:
+        profiles = json.loads(Path("models/attraction_profiles.json").read_text())
+        if attraction_id not in profiles:
+            return jsonify({"error": "Attraction not found"}), 404
+        return jsonify({"attraction": profiles[attraction_id], "key": attraction_id})
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
+
+
 @app.put("/admin/attractions/<attraction_id>")
 @jwt_required()
 def update_attraction(attraction_id):
     """Update attraction profile (FR4.4)"""
-    current_user = get_jwt_identity()
-    user = AdminUser.query.get(current_user)
+    user = require_admin()
     if not user:
         return jsonify({"error": "Unauthorized"}), 401
     
@@ -600,8 +870,7 @@ def update_attraction(attraction_id):
 @jwt_required()
 def delete_attraction(attraction_id):
     """Delete attraction (FR4.4)"""
-    current_user = get_jwt_identity()
-    user = AdminUser.query.get(current_user)
+    user = require_admin()
     if not user:
         return jsonify({"error": "Unauthorized"}), 401
     
@@ -632,33 +901,125 @@ def delete_attraction(attraction_id):
         return jsonify({"error": str(e)}), 500
 
 
+@app.get("/admin/dataset/export")
+@jwt_required()
+def export_dataset():
+    """FR4.6 — Export current active dataset as CSV."""
+    user = require_admin()
+    if not user:
+        return jsonify({"error": "Unauthorized"}), 401
+    try:
+        import csv
+        from io import StringIO
+        profiles = json.loads(Path("models/attraction_profiles.json").read_text())
+        output = StringIO()
+        writer = csv.writer(output)
+        writer.writerow(["attraction_id","name","category","province","district",
+                         "location_desc","description","activities","interest_tags",
+                         "cost_low_usd","cost_high_usd","min_duration_hrs","max_duration_hrs"])
+        for name, p in profiles.items():
+            writer.writerow([p.get("attraction_id",""), name, p.get("category",""),
+                             p.get("province",""), p.get("district",""),
+                             p.get("location_desc",""), p.get("description",""),
+                             p.get("activities",""), p.get("interest_tags",""),
+                             p.get("cost_low_usd",""), p.get("cost_high_usd",""),
+                             p.get("min_duration_hrs",""), p.get("max_duration_hrs","")])
+        audit = AuditLog(actor_id=user.admin_id, action="export_dataset",
+                         entity_type="dataset", ip_address=request.remote_addr)
+        db.session.add(audit); db.session.commit()
+        return app.response_class(
+            response=output.getvalue(), status=200, mimetype="text/csv",
+            headers={"Content-Disposition": f"attachment;filename=aits-dataset-{datetime.utcnow().strftime('%Y%m%d')}.csv"}
+        )
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
+
+
+@app.get("/admin/dataset/changelog")
+@jwt_required()
+def dataset_changelog():
+    """FR4.7 — Dataset change log."""
+    user = require_admin()
+    if not user:
+        return jsonify({"error": "Unauthorized"}), 401
+    logs = AuditLog.query.filter(
+        AuditLog.entity_type == "dataset"
+    ).order_by(AuditLog.timestamp.desc()).limit(50).all()
+    return jsonify({"changelog": [{
+        "action": l.action, "timestamp": l.timestamp.isoformat(),
+        "actor_id": l.actor_id, "details": l.new_value or l.old_value or ""
+    } for l in logs]})
+
+
+@app.get("/admin/performance")
+@jwt_required()
+def performance_metrics():
+    """NFR-P — System performance metrics."""
+    user = require_admin()
+    if not user:
+        return jsonify({"error": "Unauthorized"}), 401
+    import time
+    # Measure recommendation latency
+    from recommender import TouristPreference
+    t0 = time.time()
+    engine.recommend(TouristPreference(budget_max=100, interests=["wildlife"]), top_n=5)
+    rec_ms = round((time.time() - t0) * 1000, 1)
+    # Model metrics
+    try:
+        meta = json.loads(Path("models/model_metadata.json").read_text())
+        r2   = meta.get("rf_r2", 0)
+        mae  = meta.get("rf_mae", 0)
+        nfr  = meta.get("nfr_p6_met", False)
+    except Exception:
+        r2 = mae = 0; nfr = False
+    return jsonify({
+        "recommendation_latency_ms": rec_ms,
+        "nfr_p2_met": rec_ms <= 8000,
+        "model_r2": r2,
+        "model_mae": mae,
+        "nfr_p6_met": nfr,
+        "total_sessions": UserSession.query.count(),
+        "total_feedback": FeedbackRecord.query.count(),
+        "avg_rating": round(float(db.session.query(db.func.avg(FeedbackRecord.rating)).scalar() or 0), 2),
+        "measured_at": datetime.utcnow().isoformat()
+    })
+
+
 @app.post("/admin/model/retrain")
 @jwt_required()
 def retrain_model():
-    """Trigger model retraining (FR3.8)"""
-    current_user = get_jwt_identity()
-    user = AdminUser.query.get(current_user)
+    """FR3.8, FR6.4 — Trigger model retraining using accumulated feedback."""
+    user = require_admin()
     if not user:
         return jsonify({"error": "Unauthorized"}), 401
-    
     try:
-        # Log the retrain action
+        # FR6.4 — Check feedback count to inform retraining
+        fb_count = FeedbackRecord.query.count()
+        avg_rating = db.session.query(db.func.avg(FeedbackRecord.rating)).scalar() or 0
+
         audit = AuditLog(
-            actor_id=user.admin_id,
-            action="retrain_model",
+            actor_id=user.admin_id, action="retrain_model",
             entity_type="model",
+            new_value=json.dumps({"feedback_count": fb_count, "avg_rating": round(float(avg_rating), 2)}),
             ip_address=request.remote_addr
         )
         db.session.add(audit)
         db.session.commit()
-        
-        # Import and run training
+
         from train_model import train_all_models
         result = train_all_models()
-        
+
+        # Reload the engine with new model
+        global engine
+        from recommender import AITSRecommender
+        engine = AITSRecommender().load()
+        log.info("Engine reloaded with new model")
+
         return jsonify({
-            "message": "Model retraining initiated",
+            "message": "Model retrained and reloaded successfully",
             "status": "success",
+            "feedback_used": fb_count,
+            "avg_feedback_rating": round(float(avg_rating), 2),
             "result": result
         })
     except Exception as e:
@@ -670,8 +1031,7 @@ def retrain_model():
 @jwt_required()
 def create_attraction():
     """Create new attraction (FR4.4)"""
-    current_user = get_jwt_identity()
-    user = AdminUser.query.get(current_user)
+    user = require_admin()
     if not user:
         return jsonify({"error": "Unauthorized"}), 401
     
@@ -722,8 +1082,7 @@ def create_attraction():
 @jwt_required()
 def get_versions():
     """Get dataset versions (FR4.3)"""
-    current_user = get_jwt_identity()
-    user = AdminUser.query.get(current_user)
+    user = require_admin()
     if not user:
         return jsonify({"error": "Unauthorized"}), 401
     
@@ -745,56 +1104,125 @@ def get_versions():
 @jwt_required()
 def upload_dataset():
     """Upload new dataset version (FR4.4, FR4.5)"""
-    current_user = get_jwt_identity()
-    user = AdminUser.query.get(current_user)
+    user = require_admin()
     if not user:
         return jsonify({"error": "Unauthorized"}), 401
-    
+
     try:
         if 'file' not in request.files:
             return jsonify({"error": "No file provided"}), 400
-        
+
         file = request.files['file']
-        if not file.filename.endswith('.json'):
-            return jsonify({"error": "File must be JSON format"}), 400
-        
-        # Read and validate
-        content = json.loads(file.read().decode('utf-8'))
-        
-        if not isinstance(content, dict):
-            return jsonify({"error": "Invalid dataset format"}), 400
-        
-        # Save file
+        fname = file.filename.lower()
+
+        # ── Parse based on file type ──────────────────────────────────────
+        if fname.endswith('.json'):
+            raw = file.read().decode('utf-8')
+            content = json.loads(raw)
+            if not isinstance(content, dict):
+                return jsonify({"error": "JSON must be an object keyed by attraction name"}), 400
+
+        elif fname.endswith('.xlsx') or fname.endswith('.xls'):
+            import pandas as pd
+            from io import BytesIO
+            df = pd.read_excel(BytesIO(file.read()))
+            if 'area of attraction' not in df.columns:
+                return jsonify({"error": "XLSX must have an 'area of attraction' column"}), 400
+            content = {}
+            for _, row in df.iterrows():
+                name = str(row.get('area of attraction', '')).strip()
+                if not name:
+                    continue
+                content[name] = {
+                    "attraction_id":   str(row.get('attraction_id', '')),
+                    "category":        str(row.get('category', '')),
+                    "province":        str(row.get('province', '')),
+                    "district":        str(row.get('district', '')),
+                    "location_desc":   str(row.get('location_desc', '')),
+                    "description":     str(row.get('description', '')),
+                    "activities":      str(row.get('activities', '')),
+                    "interest_tags":   str(row.get('interest_tags', '')),
+                    "cost_low_usd":    float(row.get('cost_low_usd', 0) or 0),
+                    "cost_high_usd":   float(row.get('cost_high_usd', 0) or 0),
+                    "min_duration_hrs": float(row.get('min_duration_hrs', 1) or 1),
+                    "max_duration_hrs": float(row.get('max_duration_hrs', 8) or 8),
+                }
+
+        elif fname.endswith('.csv'):
+            import pandas as pd
+            from io import StringIO
+            df = pd.read_csv(StringIO(file.read().decode('utf-8')))
+            if 'area of attraction' not in df.columns:
+                return jsonify({"error": "CSV must have an 'area of attraction' column"}), 400
+            content = {}
+            for _, row in df.iterrows():
+                name = str(row.get('area of attraction', '')).strip()
+                if not name:
+                    continue
+                content[name] = {
+                    "attraction_id":   str(row.get('attraction_id', '')),
+                    "category":        str(row.get('category', '')),
+                    "province":        str(row.get('province', '')),
+                    "district":        str(row.get('district', '')),
+                    "location_desc":   str(row.get('location_desc', '')),
+                    "description":     str(row.get('description', '')),
+                    "activities":      str(row.get('activities', '')),
+                    "interest_tags":   str(row.get('interest_tags', '')),
+                    "cost_low_usd":    float(row.get('cost_low_usd', 0) or 0),
+                    "cost_high_usd":   float(row.get('cost_high_usd', 0) or 0),
+                    "min_duration_hrs": float(row.get('min_duration_hrs', 1) or 1),
+                    "max_duration_hrs": float(row.get('max_duration_hrs', 8) or 8),
+                }
+        else:
+            return jsonify({"error": "Unsupported file type. Use .json, .xlsx, or .csv"}), 400
+
+        if not content:
+            return jsonify({"error": "File is empty or has no valid rows"}), 400
+
+        # FR4.5 — Validate structure and completeness
+        REQUIRED_FIELDS = ["category","province","district","description","activities",
+                           "interest_tags","cost_low_usd","cost_high_usd",
+                           "min_duration_hrs","max_duration_hrs"]
+        errors, seen_ids = [], set()
+        for name, rec in content.items():
+            missing = [f for f in REQUIRED_FIELDS if f not in rec]
+            if missing:
+                errors.append(f"'{name}' missing fields: {missing}")
+            aid = rec.get("attraction_id","")
+            if aid in seen_ids:
+                errors.append(f"Duplicate attraction_id: {aid}")
+            if aid:
+                seen_ids.add(aid)
+        if errors:
+            return jsonify({"error": "Validation failed", "details": errors[:10]}), 400
+
         version_name = f"dataset_{datetime.utcnow().strftime('%Y%m%d_%H%M%S')}"
         file_path = f"models/datasets/{version_name}.json"
         Path("models/datasets").mkdir(exist_ok=True)
         Path(file_path).write_text(json.dumps(content, indent=2))
-        
-        # Create version record
+
         version = DatasetVersion(
-            version_name=version_name,
-            file_path=file_path,
-            record_count=len(content),
-            uploaded_by=user.admin_id,
+            version_name=version_name, file_path=file_path,
+            record_count=len(content), uploaded_by=user.admin_id,
             validation_status="valid"
         )
         db.session.add(version)
-        
-        # Log audit
+
+        # FR4.7 — Dataset change log
         audit = AuditLog(
-            actor_id=user.admin_id,
-            action="upload_dataset",
-            entity_type="dataset",
-            entity_id=version.version_id,
+            actor_id=user.admin_id, action="upload_dataset",
+            entity_type="dataset", entity_id=version.version_id,
+            new_value=json.dumps({"version_name": version_name, "record_count": len(content)}),
             ip_address=request.remote_addr
         )
         db.session.add(audit)
         db.session.commit()
-        
+
         return jsonify({
-            "message": "Dataset version uploaded",
+            "message": f"Dataset uploaded and validated ({fname.split('.')[-1].upper()} format)",
             "version_id": version.version_id,
-            "record_count": len(content)
+            "record_count": len(content),
+            "validation": "passed"
         })
     except json.JSONDecodeError:
         return jsonify({"error": "Invalid JSON file"}), 400
@@ -806,8 +1234,7 @@ def upload_dataset():
 @jwt_required()
 def activate_version(version_id):
     """Activate dataset version (FR4.4)"""
-    current_user = get_jwt_identity()
-    user = AdminUser.query.get(current_user)
+    user = require_admin()
     if not user:
         return jsonify({"error": "Unauthorized"}), 401
     
@@ -816,7 +1243,7 @@ def activate_version(version_id):
         DatasetVersion.query.update({DatasetVersion.is_active: False})
         
         # Activate selected
-        version = DatasetVersion.query.get(version_id)
+        version = DatasetVersion.query.filter_by(version_id=version_id).first()
         if not version:
             return jsonify({"error": "Version not found"}), 404
         
@@ -842,8 +1269,7 @@ def activate_version(version_id):
 @jwt_required()
 def get_audit_log():
     """Get audit log (FR6.3)"""
-    current_user = get_jwt_identity()
-    user = AdminUser.query.get(current_user)
+    user = require_admin()
     if not user:
         return jsonify({"error": "Unauthorized"}), 401
     
@@ -867,8 +1293,7 @@ def get_audit_log():
 @jwt_required()
 def export_analytics():
     """Export analytics report as CSV (FR6.3)"""
-    current_user = get_jwt_identity()
-    user = AdminUser.query.get(current_user)
+    user = require_admin()
     if not user:
         return jsonify({"error": "Unauthorized"}), 401
     

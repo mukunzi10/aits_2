@@ -96,7 +96,8 @@ NAT_MAP   = {
 
 def extract_preferences(text: str) -> TouristPreference:
     t = text.lower().strip()
-    bmin, bmax = _budget(t)
+    visitor_type = _visitor_type(t)
+    bmin, bmax = _budget(t, visitor_type)
     boosted_text = text + " " + " ".join(_matched_attractions(t))
     return TouristPreference(
         budget_min    = bmin,
@@ -106,14 +107,20 @@ def extract_preferences(text: str) -> TouristPreference:
         accommodation = _accommodation(t),
         travel_means  = _travel(t),
         season        = _season(t),
-        visitor_type  = _visitor_type(t),
+        visitor_type  = visitor_type,
         nationality   = _nationality(t),
         raw_text      = boosted_text,
         party_size    = _party_size(t),
     )
 
 
-def _budget(t):
+def _budget(t, visitor_type='international'):
+    # Default budgets per visitor type (from dataset analysis)
+    DEFAULTS = {
+        'international': (0.0, 38.0),
+        'regional':      (0.0, 26.0),
+        'domestic':      (0.0, 17.0),
+    }
     # RWF patterns first (FR2.2)
     rwf_range = re.search(r"([\d,]+)\s*(?:to|-|–|and)\s*([\d,]+)\s*(?:rwf|frw|francs?)", t)
     if rwf_range:
@@ -140,7 +147,7 @@ def _budget(t):
                 return 0.0, v
             # Single amount — treat as max budget, not a range
             return 0.0, v
-    return 0.0, 150.0
+    return DEFAULTS.get(visitor_type, (0.0, 38.0))
 
 
 def _party_size(t):
@@ -211,9 +218,9 @@ def _accommodation(t):
 
 
 def _visitor_type(t):
-    if any(w in t for w in ["rwandan","local","domestic","from rwanda","kigali resident"]):
+    if any(w in t for w in ["rwandan","local","domestic","from rwanda","kigali resident","rwanda resident","i am rwandan","i live in rwanda"]):
         return "domestic"
-    if any(w in t for w in ["kenya","kenya","uganda","tanzania","east africa","east african"]):
+    if any(w in t for w in ["kenya","uganda","tanzania","burundi","congo","east africa","east african","regional","from east africa"]):
         return "regional"
     return "international"
 

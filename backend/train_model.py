@@ -294,10 +294,5 @@ def train_all_models():
     return main()
 
 
-def train_all_models():
-    """Entry point for api.py retrain endpoint."""
-    return main()
-
-
 if __name__ == "__main__":
     main()

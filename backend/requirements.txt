@@ -1,6 +1,14 @@
 flask>=3.0.0
+flask-sqlalchemy>=3.1.0
+flask-jwt-extended>=4.7.0
+flask-mail>=0.10.0
 numpy>=1.26.0
 pandas>=2.1.0
 scikit-learn>=1.4.0
 openpyxl>=3.1.0
 scipy>=1.11.0
+pyotp>=2.9.0
+qrcode>=8.0
+bcrypt>=5.0.0
+pymysql>=1.1.0
+python-dotenv>=1.0.0
